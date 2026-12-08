@@ -14,7 +14,6 @@ import { BRAND_NAME } from "@/lib/brand";
 import { FOUNDING_HREF, FOUNDING_LIMIT } from "@/lib/founding";
 import type { Availability } from "@/lib/availability";
 
-const MOBILE_AREAS_LIMIT = 6;
 const SKELETON_COUNT = 6;
 
 export function SectionHero({
@@ -35,22 +34,12 @@ export function SectionHero({
   const businessPhone = adminProfile?.phone || "+44 7541777225";
   const displayPhone = businessPhone.replace(/^\+44\s?/, "0");
   const responseTimeShort = `${responseTimeMinutes(adminProfile?.response_time)}-minute`;
-  const [isMobile, setIsMobile] = useState(false);
   const [mounted, setMounted] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
-
-  useEffect(() => {
-    if (!mounted) return;
-    const mq = window.matchMedia("(max-width: 768px)");
-    setIsMobile(mq.matches);
-    const handler = () => setIsMobile(mq.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, [mounted]);
 
   // Autoplay does not reliably fire on its own once the element has been
   // mounted after hydration, so ask explicitly. A rejected promise just means
@@ -302,8 +291,9 @@ export function SectionHero({
             className="w-full sm:w-auto px-4 py-3 rounded-lg text-base font-semibold whitespace-nowrap"
           />
         </div>
-        {/* Areas We Cover: one row of small links (they keep linking to each
-            area page). The response time is already in the line above. */}
+        {/* Areas We Cover: every active area, on phones too, as plain name and
+            postcode labels that wrap onto new lines. Each still links to its
+            area page. The response time is already in the line above. */}
         <nav
           aria-labelledby="hero-areas-title"
           className="w-full max-w-3xl flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 animate-fade-in-up"
@@ -316,17 +306,13 @@ export function SectionHero({
             ? Array.from({ length: SKELETON_COUNT }).map((_, index) => (
                 <span key={index} className="h-7 w-20 rounded-full bg-white/10 animate-pulse" aria-hidden="true" />
               ))
-            : (isMobile ? areas.slice(0, MOBILE_AREAS_LIMIT) : areas).map((area) => (
+            : areas.map((area) => (
                 <Link
                   key={area.id}
                   href={`/areas/${area.slug}`}
                   aria-label={`Plumber in ${area.name} ${area.postcode}`}
-                  className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs sm:text-sm font-medium text-white backdrop-blur-md transition-colors hover:border-blue-400/40 hover:bg-white/20"
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs sm:text-sm font-medium text-white backdrop-blur-md transition-colors hover:border-blue-400/40 hover:bg-white/20"
                 >
-                  <svg className="h-3.5 w-3.5 text-blue-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
                   {area.name}
                   <span className="text-blue-200">{area.postcode}</span>
                 </Link>
