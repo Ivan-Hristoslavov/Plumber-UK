@@ -7,6 +7,7 @@ import { AdminProfileData } from "@/components/AdminProfileData";
 
 import SectionContact from "@/components/SectionContact";
 import { getAdminProfile } from "@/lib/admin-profile";
+import { ABOUT_PHOTO_KEY, DEFAULT_ABOUT_PHOTO, parseAboutPhotoValue } from "@/lib/about-photo";
 import { renderMarkdownToHtml } from "@/lib/render-markdown";
 import { responseTimeMinutes } from "@/lib/response-time";
 import { createClient } from "@/lib/supabase/server";
@@ -93,6 +94,20 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+async function getAboutPhoto(): Promise<string> {
+  try {
+    const supabase = createClient();
+    const { data } = await supabase
+      .from('admin_settings')
+      .select('value')
+      .eq('key', ABOUT_PHOTO_KEY)
+      .maybeSingle();
+    return parseAboutPhotoValue(data?.value) ?? DEFAULT_ABOUT_PHOTO;
+  } catch {
+    return DEFAULT_ABOUT_PHOTO;
+  }
+}
+
 async function getAreas(): Promise<Area[]> {
   try {
     const supabase = createClient();
@@ -157,7 +172,7 @@ async function getFaqAndReviews() {
 }
 
 export default async function HomePage() {
-  const [areas, profile, { faqItems, reviews, allRatings, pricingCards }, services, availability, foundingConfig, googleReviews] = await Promise.all([
+  const [areas, profile, { faqItems, reviews, allRatings, pricingCards }, services, availability, foundingConfig, googleReviews, aboutPhoto] = await Promise.all([
     getAreas(),
     getAdminProfile(),
     getFaqAndReviews(),
@@ -165,6 +180,7 @@ export default async function HomePage() {
     getAvailability(),
     getFoundingConfig(),
     getGoogleReviewsSummary(),
+    getAboutPhoto(),
   ]);
 
   // Same figures the aggregateRating markup uses, surfaced next to the headline
@@ -257,7 +273,7 @@ export default async function HomePage() {
             <div className="hidden lg:block">
               <div className="relative rounded-3xl overflow-hidden shadow-xl ring-1 ring-gray-900/5 dark:ring-white/10 aspect-[4/5]">
                 <Image
-                  src="/plamen.jpeg"
+                  src={aboutPhoto}
                   alt={`${profile?.name || "Plamen Zhelev"}, founder and lead plumbing engineer`}
                   width={600}
                   height={750}
@@ -278,7 +294,7 @@ export default async function HomePage() {
               <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3">
                 <div className="flex items-center gap-3">
                   <Image
-                    src="/plamen.jpeg"
+                    src={aboutPhoto}
                     alt=""
                     width={112}
                     height={112}

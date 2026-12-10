@@ -1,6 +1,7 @@
 "use client";
 
 import { RequiredNote } from "@/components/admin/RequiredNote";
+import { AboutPhotoField } from "@/components/admin/AboutPhotoField";
 import { useState, useEffect } from "react";
 import { useAdminProfile } from "@/hooks/useAdminProfile";
 import { MarkdownEditor } from "@/components/MarkdownEditor";
@@ -314,6 +315,7 @@ export default function ProfilePage() {
           {/* Personal Information Tab */}
           {activeTab === "personal" && (
             <div className="space-y-5 sm:space-y-6">
+              <AboutPhotoField />
               {/* Personal Information Card */}
               <div className="rounded-2xl border border-gray-200/80 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-800/30 p-4 sm:p-5">
                 <div className="flex items-center gap-3 mb-4">

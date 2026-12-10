@@ -30,10 +30,10 @@ let cachePromise: Promise<AdminSettings> | null = null;
 export function useAdminSettings() {
   const [settings, setSettings] = useState<AdminSettings>(adminSettingsCache || {
     workingHoursStart: "08:00",
-    workingHoursEnd: "18:00",
+    workingHoursEnd: "17:00",
     workingDays: ["monday", "tuesday", "wednesday", "thursday", "friday"],
     responseTime: "45 minutes",
-    emergencyRate: "110",
+    emergencyRate: "80",
     standardRate: "80",
     mcsCertified: false,
     mcsNumber: ""
@@ -78,10 +78,10 @@ export function useAdminSettings() {
         // The API returns the settings directly as an object
         const parsedSettings: AdminSettings = {
           workingHoursStart: "08:00",
-          workingHoursEnd: "18:00",
+          workingHoursEnd: "17:00",
           workingDays: ["monday", "tuesday", "wednesday", "thursday", "friday"],
           responseTime: "45 minutes",
-          emergencyRate: "110",
+          emergencyRate: "80",
           standardRate: "80",
           mcsCertified: false,
           mcsNumber: ""

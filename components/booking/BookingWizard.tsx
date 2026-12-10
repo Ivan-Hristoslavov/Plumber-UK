@@ -412,9 +412,11 @@ export default function BookingWizard() {
         customerId = (await created.json()).id;
       }
 
-      // The quoted amount follows the rates shown on the site (admin settings).
-      const rate = Number(isEmergency ? settings.emergencyRate : settings.standardRate);
-      const amount = Number.isFinite(rate) && rate > 0 ? rate : isEmergency ? 120 : 80;
+      // The quoted amount is the hourly labour rate shown on the site (admin
+      // settings). Urgent jobs are charged at the same rate: there is no
+      // call-out fee or higher urgent rate.
+      const rate = Number(settings.standardRate);
+      const amount = Number.isFinite(rate) && rate > 0 ? rate : 80;
 
       const response = await fetch("/api/bookings", {
         method: "POST",

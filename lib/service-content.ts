@@ -78,7 +78,7 @@ const CONTENT: Record<string, ServiceContent> = {
       },
       {
         question: "Do you charge a call-out fee?",
-        answer: "The price is explained before any work starts, so you know where you stand before we begin.",
+        answer: "No. There is no call-out fee. Labour is £80 per hour, and the price is explained before any work starts.",
       },
     ],
   },

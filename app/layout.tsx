@@ -241,25 +241,20 @@ export default async function RootLayout({
       "@type": "OpeningHoursSpecification",
       "dayOfWeek": day.charAt(0).toUpperCase() + day.slice(1),
       "opens": settingsMap.workingHoursStart || "08:00",
-      "closes": settingsMap.workingHoursEnd || "18:00"
+      "closes": settingsMap.workingHoursEnd || "17:00"
     })) || [
       {
         "@type": "OpeningHoursSpecification",
-        "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+        "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
         "opens": "08:00",
-        "closes": "18:00"
-      },
-      {
-        "@type": "OpeningHoursSpecification", 
-        "dayOfWeek": "Saturday",
-        "opens": "09:00",
         "closes": "17:00"
       }
     ],
     "priceRange": "££",
     "paymentAccepted": ["Cash", "Credit Card", "Bank Transfer"],
     "currenciesAccepted": "GBP",
-    "vatNumber": settingsMap.vatNumber || "",
+    // Only a VAT-registered business has a VAT number to publish.
+    "vatNumber": settingsMap.vatEnabled === true ? settingsMap.vatNumber || "" : "",
     "registrationNumber": settingsMap.registrationNumber || "",
     "gasSafeNumber": adminProfile?.gas_safe_number || settingsMap.gasSafeNumber || "",
     "mcsNumber": settingsMap.mcsNumber || "",
