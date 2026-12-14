@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import { SectionHero } from "@/components/SectionHero";
+import { SectionFoundingInvite } from "@/components/SectionFoundingInvite";
+import { formatHours } from "@/lib/working-hours";
 import { SectionPricing } from "@/components/SectionPricing";
 import { AdminProfileData } from "@/components/AdminProfileData";
 
@@ -108,6 +110,32 @@ async function getAboutPhoto(): Promise<string> {
   }
 }
 
+// Hours and rate shown under the hero headline, from admin settings.
+async function getHeroFacts(): Promise<{ hoursText: string; rate: number }> {
+  const read = (v: unknown) => {
+    try {
+      return typeof v === "string" ? JSON.parse(v) : v;
+    } catch {
+      return v;
+    }
+  };
+  try {
+    const supabase = createClient();
+    const { data } = await supabase
+      .from('admin_settings')
+      .select('key, value')
+      .in('key', ['workingDays', 'workingHoursStart', 'workingHoursEnd', 'standardRate']);
+    const map = Object.fromEntries((data || []).map((r: { key: string; value: unknown }) => [r.key, read(r.value)]));
+    const rate = Number(map.standardRate);
+    return {
+      hoursText: formatHours(Array.isArray(map.workingDays) ? map.workingDays : undefined, map.workingHoursStart, map.workingHoursEnd),
+      rate: Number.isFinite(rate) && rate > 0 ? rate : 80,
+    };
+  } catch {
+    return { hoursText: formatHours(undefined), rate: 80 };
+  }
+}
+
 async function getAreas(): Promise<Area[]> {
   try {
     const supabase = createClient();
@@ -172,7 +200,7 @@ async function getFaqAndReviews() {
 }
 
 export default async function HomePage() {
-  const [areas, profile, { faqItems, reviews, allRatings, pricingCards }, services, availability, foundingConfig, googleReviews, aboutPhoto] = await Promise.all([
+  const [areas, profile, { faqItems, reviews, allRatings, pricingCards }, services, availability, foundingConfig, googleReviews, aboutPhoto, heroFacts] = await Promise.all([
     getAreas(),
     getAdminProfile(),
     getFaqAndReviews(),
@@ -181,6 +209,7 @@ export default async function HomePage() {
     getFoundingConfig(),
     getGoogleReviewsSummary(),
     getAboutPhoto(),
+    getHeroFacts(),
   ]);
 
   // Same figures the aggregateRating markup uses, surfaced next to the headline
@@ -254,7 +283,10 @@ export default async function HomePage() {
         />
       )}
       {/* Hero Section */}
-      <SectionHero availability={availability} rating={heroRating} areas={areas} foundingLimit={foundingConfig.limit} />
+      <SectionHero availability={availability} rating={heroRating} areas={areas} hoursText={heroFacts.hoursText} rate={heroFacts.rate} />
+
+      {/* Founding 100 invitation, after the contact details */}
+      <SectionFoundingInvite limit={foundingConfig.limit} />
 
       {/* Services Section */}
       <section id="services">

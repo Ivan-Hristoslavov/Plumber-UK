@@ -31,7 +31,7 @@ export function useAdminSettings() {
   const [settings, setSettings] = useState<AdminSettings>(adminSettingsCache || {
     workingHoursStart: "08:00",
     workingHoursEnd: "17:00",
-    workingDays: ["monday", "tuesday", "wednesday", "thursday", "friday"],
+    workingDays: ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
     responseTime: "45 minutes",
     emergencyRate: "80",
     standardRate: "80",
@@ -79,7 +79,7 @@ export function useAdminSettings() {
         const parsedSettings: AdminSettings = {
           workingHoursStart: "08:00",
           workingHoursEnd: "17:00",
-          workingDays: ["monday", "tuesday", "wednesday", "thursday", "friday"],
+          workingDays: ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
           responseTime: "45 minutes",
           emergencyRate: "80",
           standardRate: "80",

@@ -1,39 +1,74 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { useAreas, type Area } from "@/hooks/useAreas";
 import { useAdminProfile } from "@/components/AdminProfileContext";
 import { useAdminSettings } from "@/hooks/useAdminSettings";
-import { AdminProfileData } from "@/components/AdminProfileData";
 import { trackPhoneCall } from "@/components/GoogleAnalytics";
-import { responseTimeMinutes } from "@/lib/response-time";
 import { AvailabilityBadge } from "@/components/AvailabilityBadge";
 import { ButtonWhatsApp } from "@/components/ButtonWhatsApp";
-import { BRAND_NAME } from "@/lib/brand";
-import { FOUNDING_HREF, FOUNDING_LIMIT } from "@/lib/founding";
 import type { Availability } from "@/lib/availability";
 
-const SKELETON_COUNT = 6;
+// Core areas named in the hero. Every active area still has its own page and
+// appears on /areas.
+const HERO_AREA_SLUGS = ["streatham", "balham", "clapham", "battersea", "chelsea", "wandsworth"];
+
+const ICON_PHONE = "M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z";
+const ICON_CLOCK = "M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z";
+const ICON_PIN = "M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z";
+const ICON_STAR = "M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z";
+
+/** One fact under the headline. `icon` is an SVG path, or "£" for the price. */
+function HeroFact({ icon, label, children }: { icon: string; label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-start gap-2.5">
+      <dt className="sr-only">{label}</dt>
+      {icon === "£" ? (
+        <span className="mt-0.5 flex w-5 h-5 shrink-0 items-center justify-center rounded-full bg-blue-300 text-[0.7rem] font-extrabold text-black" aria-hidden="true">£</span>
+      ) : (
+        <svg className="mt-0.5 w-5 h-5 shrink-0 text-blue-300" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+          <path fillRule="evenodd" clipRule="evenodd" d={icon} />
+        </svg>
+      )}
+      <dd className="min-w-0 text-left">{children}</dd>
+    </div>
+  );
+}
+
+function HeroPill({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center rounded-full bg-black/40 border border-white/20 px-3 py-1 text-sm font-medium text-white backdrop-blur-md whitespace-nowrap">
+      {children}
+    </span>
+  );
+}
 
 export function SectionHero({
   availability,
   rating,
   areas: initialAreas,
-  foundingLimit = FOUNDING_LIMIT,
+  hoursText,
+  rate,
 }: {
   availability: Availability;
   rating: { average: number; count: number; includesGoogle?: boolean } | null;
   areas?: Area[];
-  /** Number of founding places, from the admin's Founding 100 settings. */
-  foundingLimit?: number;
+  /** e.g. "Mon–Sun 8am–5pm", read on the server so the first paint is right. */
+  hoursText: string;
+  /** Hourly labour rate in pounds. */
+  rate: number;
 }) {
-  const { areas, loading: areasLoading } = useAreas(initialAreas);
+  const { areas } = useAreas(initialAreas);
   const adminProfile = useAdminProfile();
   const { settings: adminSettings } = useAdminSettings();
   const businessPhone = adminProfile?.phone || "+44 7541777225";
   const displayPhone = businessPhone.replace(/^\+44\s?/, "0");
-  const responseTimeShort = `${responseTimeMinutes(adminProfile?.response_time)}-minute`;
+  // The six core areas, in this order; each links to its area page when the
+  // area exists in the admin list.
+  const heroAreas = HERO_AREA_SLUGS.map(
+    (slug) => areas.find((a) => a.slug === slug) || { slug, name: slug.replace(/(^|-)(\w)/g, (_, d, c) => (d ? " " : "") + c.toUpperCase()) }
+  );
   const [mounted, setMounted] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -58,7 +93,7 @@ export function SectionHero({
 
   return (
     <section
-      className="relative flex items-start justify-center overflow-hidden py-4 sm:py-6 bg-black"
+      className="relative flex items-start justify-center overflow-hidden bg-black"
       id="home"
     >
       {/* Background video. The poster is the first frame so the hero is never
@@ -110,214 +145,100 @@ export function SectionHero({
         }}
       />
 
-      <div className="relative z-20 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col items-center">
-        {/* Rating, availability and trust badges share one row of small pills
-            (they used to take two rows, the second with tall badges). */}
-        <div className="flex flex-wrap items-center justify-center gap-2 mb-5 w-full max-w-3xl">
-            <AvailabilityBadge availability={availability} />
+      <div className="relative z-20 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-5 sm:py-8 flex flex-col items-center">
+        {/* 1. What the business is. */}
+        <h1 className="animate-fade-in-up text-center text-white text-[1.75rem] sm:text-4xl md:text-5xl font-extrabold leading-[1.1] tracking-tight [text-shadow:0_2px_20px_rgba(0,0,0,0.85)]">
+          Plumber in <span className="text-blue-300">South West London</span>
+        </h1>
 
-            {rating && (
-              <div className="inline-flex items-center gap-2 rounded-full bg-black/40 border border-white/20 px-3.5 py-1.5 backdrop-blur-md">
-                <span className="flex items-center gap-0.5" aria-hidden="true">
-                  {[0, 1, 2, 3, 4].map((i) => (
-                    <svg
-                      key={i}
-                      className={`w-3.5 h-3.5 ${i < Math.round(rating.average) ? "text-yellow-400" : "text-white/30"}`}
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
-                    >
-                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                    </svg>
-                  ))}
-                </span>
-                <span className="text-sm font-semibold text-white">
-                  {rating.average.toFixed(1)}
-                </span>
-                <span className="text-sm font-medium text-white">
-                  ({rating.count} reviews{rating.includesGoogle ? " incl. Google" : ""})
-                </span>
-              </div>
-            )}
-
-            {/* Fully Insured - show only when enabled in settings */}
-            {mounted && hasInsurance && (
-              <div className="flex items-center gap-1.5 rounded-full bg-black/40 border border-white/20 px-3.5 py-1.5 backdrop-blur-md">
-                <div className="w-4 h-4 flex-shrink-0 flex items-center justify-center text-blue-300">
-                  <svg viewBox="0 0 20 20" fill="currentColor" className="w-full h-full">
-                    <path fillRule="evenodd" d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a1 1 0 01-1 1h-2a1 1 0 01-1-1v-2a1 1 0 00-1-1H9a1 1 0 00-1 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" clipRule="evenodd" />
-                  </svg>
-                </div>
-                <span className="text-white text-sm font-medium whitespace-nowrap">
-                  Fully Insured
-                </span>
-              </div>
-            )}
-
-            {/* Gas Safe Registered - show only when enabled */}
-            {mounted && hasGasSafe && (
-              <div className="flex items-center gap-1.5 rounded-full bg-black/40 border border-white/20 px-3.5 py-1.5 backdrop-blur-md">
-                <div className="w-4 h-4 flex-shrink-0 flex items-center justify-center text-green-400">
-                    <svg viewBox="0 0 20 20" fill="currentColor" className="w-full h-full">
-                      <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                  <span className="text-white text-sm font-medium whitespace-nowrap">
-                    Gas Safe Registered
-                  </span>
-                </div>
-              )}
-
-            {/* MCS Certified - show only when enabled */}
-            {mounted && hasMscCertified && (
-              <div className="flex items-center gap-1.5 rounded-full bg-black/40 border border-white/20 px-3.5 py-1.5 backdrop-blur-md">
-                <img
-                  src="/mcs-logo.png"
-                  alt="MCS Certified - Microgeneration Certificate Scheme"
-                  className="h-5 w-auto object-contain"
-                  style={{ maxWidth: "110px" }}
-                />
-              </div>
-            )}
-
-            {/* Years of Experience - Always show */}
-            <div className="flex items-center gap-1.5 rounded-full bg-black/40 border border-white/20 px-3.5 py-1.5 backdrop-blur-md">
-              <div className="w-4 h-4 flex-shrink-0 flex items-center justify-center text-yellow-400">
-                <svg viewBox="0 0 20 20" fill="currentColor" className="w-full h-full">
-                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                </svg>
-              </div>
-              <span className="text-white text-sm font-medium whitespace-nowrap">
-                <AdminProfileData type="years_of_experience" fallback="10+ Years" />
-              </span>
-            </div>
-        </div>
-
-        {/* Main Content */}
-        <div className="text-center mb-5">
-          {/* The headline says what the business is the moment the page
-              opens; the Founding 100 invitation follows underneath. */}
-          <h1 className="mb-3 animate-fade-in-up text-white text-[2rem] sm:text-5xl md:text-6xl font-extrabold leading-[1.05] tracking-tight max-w-4xl mx-auto [text-shadow:0_2px_20px_rgba(0,0,0,0.85)]">
-            Plumber in <span className="text-blue-300">South West London</span>
-          </h1>
-          <p className="mb-2 animate-fade-in-up text-white text-xl sm:text-2xl md:text-3xl font-bold leading-snug max-w-3xl mx-auto [text-shadow:0_2px_16px_rgba(0,0,0,0.85)]">
-            We&apos;re looking for our first {foundingLimit} founding members
-          </p>
-
-          <p
-            className="text-base sm:text-lg text-white font-medium mb-4 animate-fade-in-up max-w-2xl mx-auto [text-shadow:0_2px_14px_rgba(0,0,0,0.9)]"
-            style={{ animationDelay: "0.2s" }}
-          >
-            Be one of {foundingLimit} local homeowners building a trusted, long-term relationship with {BRAND_NAME}.
-          </p>
-
-          <ul
-            className="flex flex-wrap items-center justify-center gap-2 mb-5 animate-fade-in-up"
-            style={{ animationDelay: "0.3s" }}
-          >
-            {["Exclusive member rates", "Priority booking", "Cancel anytime"].map((benefit) => (
-              <li
-                key={benefit}
-                className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/20 backdrop-blur-md px-3 py-1 text-sm font-medium text-white"
-              >
-                <svg className="w-4 h-4 text-blue-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} />
-                </svg>
-                {benefit}
-              </li>
-            ))}
-          </ul>
-
-          <div className="animate-fade-in-up" style={{ animationDelay: "0.4s" }}>
-            <Link
-              href={FOUNDING_HREF}
-              className="group inline-flex w-full sm:w-auto items-center justify-center gap-3 rounded-xl bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white px-8 sm:px-10 py-3.5 sm:py-4 text-lg font-extrabold tracking-wide uppercase shadow-xl shadow-blue-600/40 ring-1 ring-white/25 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-2xl"
-            >
-              Be one of the {foundingLimit}
-              <svg className="w-5 h-5 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M13 7l5 5m0 0l-5 5m5-5H6" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} />
-              </svg>
-            </Link>
-          </div>
-        </div>
-
-        {/* Standard plumbing stays one tap away for anyone who just needs a
-            repair — the programme invitation must not cost those enquiries. */}
-        <p
-          className="text-center text-sm sm:text-base text-white/90 font-medium mb-3 max-w-2xl mx-auto animate-fade-in-up [text-shadow:0_2px_14px_rgba(0,0,0,0.9)]"
-          style={{ animationDelay: "0.5s" }}
+        {/* 2. The facts people need to decide to call, straight under the
+            headline: phone, hours, price and areas. */}
+        <dl
+          className="mt-3 sm:mt-5 w-full max-w-2xl grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 sm:gap-y-2 text-[0.95rem] sm:text-base text-white animate-fade-in-up [text-shadow:0_2px_12px_rgba(0,0,0,0.9)]"
+          style={{ animationDelay: "0.1s" }}
         >
-          Just need a plumber? Leaks, burst pipes &amp; blockages fixed today — {responseTimeShort} response across Clapham, Balham, Chelsea, Battersea &amp; Wandsworth
-        </p>
+          <HeroFact icon={ICON_PHONE} label="Phone">
+            <a href={`tel:${businessPhone}`} onClick={() => trackPhoneCall("hero_fact")} className="font-semibold underline-offset-2 hover:underline">
+              {displayPhone}
+            </a>
+          </HeroFact>
+          <HeroFact icon={ICON_CLOCK} label="Hours">
+            <span className="font-semibold">{hoursText}</span>
+          </HeroFact>
+          <HeroFact icon="£" label="Price">
+            <span><span className="font-semibold">£{rate}/hr</span> final price, no VAT added</span>
+          </HeroFact>
+          <HeroFact icon={ICON_PIN} label="Areas we cover">
+            <span>
+              {heroAreas.map((area, i) => (
+                <span key={area.slug}>
+                  {i > 0 && (i === heroAreas.length - 1 ? " & " : ", ")}
+                  <Link href={`/areas/${area.slug}`} className="font-semibold underline-offset-2 hover:underline">
+                    {area.name}
+                  </Link>
+                </span>
+              ))}
+            </span>
+          </HeroFact>
+        </dl>
 
-        {/* CTA Buttons */}
+        {/* Call, WhatsApp and Book Online, all within the first phone screen. */}
         <div
-          className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-3 justify-center items-stretch sm:items-center w-full max-w-4xl mx-auto mb-5 animate-fade-in-up"
-          style={{ animationDelay: "0.6s" }}
+          className="mt-4 sm:mt-6 grid grid-cols-2 sm:flex sm:justify-center gap-2 sm:gap-3 w-full max-w-2xl animate-fade-in-up"
+          style={{ animationDelay: "0.2s" }}
         >
           <a
-            className="group bg-red-600 hover:bg-red-500 text-white px-6 py-3 rounded-lg text-lg font-bold whitespace-nowrap transition-all duration-300 shadow-lg shadow-red-600/30 hover:shadow-xl inline-flex items-center justify-center col-span-2 sm:col-span-1 w-full sm:w-auto"
+            className="group col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 hover:bg-red-500 text-white px-6 py-3 text-lg font-bold whitespace-nowrap shadow-lg shadow-red-600/30 transition-colors"
             href={`tel:${businessPhone}`}
             onClick={() => trackPhoneCall("hero_primary")}
-            aria-label={`Call now ${displayPhone}`}
+            aria-label={`Call ${displayPhone}`}
           >
-            <svg
-              className="w-5 h-5 mr-2 group-hover:rotate-12 transition-transform"
-              fill="currentColor"
-              viewBox="0 0 20 20"
-            >
-              <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z" />
+            <svg className="w-5 h-5 group-hover:rotate-12 transition-transform" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+              <path d={ICON_PHONE} />
             </svg>
-            {displayPhone}
-          </a>
-          <a
-            className="bg-white/10 backdrop-blur-md hover:bg-white/15 text-white px-4 py-3 rounded-lg text-base font-medium whitespace-nowrap transition-all duration-300 border border-white/20 inline-flex items-center justify-center w-full sm:w-auto"
-            href="#contact"
-            onClick={(e) => {
-              e.preventDefault();
-              document
-                .getElementById("contact")
-                ?.scrollIntoView({ behavior: "smooth" });
-            }}
-          >
-            <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} />
-            </svg>
-            Book Online
+            Call {displayPhone}
           </a>
           <ButtonWhatsApp
             variant="solid"
             label="WhatsApp"
             source="hero_whatsapp"
-            className="w-full sm:w-auto px-4 py-3 rounded-lg text-base font-semibold whitespace-nowrap"
+            className="w-full sm:w-auto px-5 py-3 rounded-xl text-base font-semibold whitespace-nowrap"
           />
+          <a
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-white text-gray-900 hover:bg-blue-50 px-5 py-3 text-base font-semibold whitespace-nowrap transition-colors"
+            href="#contact"
+            onClick={(e) => {
+              e.preventDefault();
+              document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
+            }}
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} />
+            </svg>
+            Book Online
+          </a>
         </div>
-        {/* Areas We Cover: every active area, on phones too, as plain name and
-            postcode labels that wrap onto new lines. Each still links to its
-            area page. The response time is already in the line above. */}
-        <nav
-          aria-labelledby="hero-areas-title"
-          className="w-full max-w-3xl flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 animate-fade-in-up"
-          style={{ animationDelay: "0.4s" }}
-        >
-          <h2 id="hero-areas-title" className="w-full sm:w-auto text-center text-sm font-semibold text-white/90 sm:mr-1 [text-shadow:0_2px_12px_rgba(0,0,0,0.9)]">
-            Areas we cover:
-          </h2>
-          {areasLoading
-            ? Array.from({ length: SKELETON_COUNT }).map((_, index) => (
-                <span key={index} className="h-7 w-20 rounded-full bg-white/10 animate-pulse" aria-hidden="true" />
-              ))
-            : areas.map((area) => (
-                <Link
-                  key={area.id}
-                  href={`/areas/${area.slug}`}
-                  aria-label={`Plumber in ${area.name} ${area.postcode}`}
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs sm:text-sm font-medium text-white backdrop-blur-md transition-colors hover:border-blue-400/40 hover:bg-white/20"
-                >
-                  {area.name}
-                  <span className="text-blue-200">{area.postcode}</span>
-                </Link>
-              ))}
-        </nav>
+
+        {/* Availability, reviews and credentials: useful, but after the
+            actions so they never push the buttons below the fold. */}
+        <div className="mt-4 sm:mt-6 flex flex-wrap items-center justify-center gap-2 w-full animate-fade-in-up" style={{ animationDelay: "0.3s" }}>
+          <AvailabilityBadge availability={availability} />
+          {rating && (
+            <Link
+              href="#reviews"
+              className="inline-flex items-center gap-1.5 rounded-full bg-black/40 border border-white/20 px-3 py-1 text-sm text-white backdrop-blur-md"
+            >
+              <svg className="w-3.5 h-3.5 text-yellow-400" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                <path d={ICON_STAR} />
+              </svg>
+              <span className="font-semibold">{rating.average.toFixed(1)}</span>
+              <span>({rating.count} reviews{rating.includesGoogle ? " incl. Google" : ""})</span>
+            </Link>
+          )}
+          {mounted && hasInsurance && <HeroPill>Fully Insured</HeroPill>}
+          {mounted && hasGasSafe && <HeroPill>Gas Safe Registered</HeroPill>}
+          {mounted && hasMscCertified && <HeroPill>MCS Certified</HeroPill>}
+        </div>
       </div>
     </section>
   );
