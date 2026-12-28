@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 
 import { DayOffBanner } from "./DayOffBanner";
-import { AdminProfile } from "@/lib/admin-profile";
 import { useActiveDayOffPeriods } from "@/hooks/useDayOffPeriods";
 import { CookieConsent } from "./CookieConsent";
 
@@ -14,10 +13,8 @@ import FooterMain from './FooterMain';
 
 export default function LayoutMain({
   children,
-  adminProfile,
 }: {
   children: React.ReactNode;
-  adminProfile: AdminProfile | null;
 }) {
   const [hasDayOffBanner, setHasDayOffBanner] = useState(false);
   const pathname = usePathname();

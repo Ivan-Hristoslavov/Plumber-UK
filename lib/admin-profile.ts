@@ -3,7 +3,6 @@ import { createClient } from '@/lib/supabase/server';
 export interface AdminProfile {
   id: string;
   name: string;
-  email: string;
   business_email: string;
   phone: string;
   company_name: string;
@@ -13,9 +12,6 @@ export interface AdminProfile {
   specializations: string;
   certifications: string;
   response_time: string;
-  bank_name: string;
-  account_number: string;
-  sort_code: string;
   gas_safe_number: string;
   insurance_provider: string;
   gas_safe_registered?: boolean;
@@ -40,7 +36,14 @@ export async function getAdminProfile(): Promise<AdminProfile | null> {
       return null;
     }
 
-    return profile;
+    if (!profile) return null;
+
+    // This feeds public pages, and anything handed to a client component is
+    // written into the page source. Login and bank details never leave here;
+    // the admin panel reads them through /api/admin/profile.
+    const { password, email, bank_name, account_number, sort_code, ...publicProfile } = profile;
+
+    return publicProfile as AdminProfile;
   } catch (error) {
     console.error('Error in getAdminProfile:', error);
     return null;

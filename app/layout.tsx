@@ -363,7 +363,7 @@ export default async function RootLayout({
           <ToastProvider>
             <AdminProfileProvider>
               <HashNavigation />
-              <LayoutMain adminProfile={adminProfile}>{children}</LayoutMain>
+              <LayoutMain>{children}</LayoutMain>
             </AdminProfileProvider>
           </ToastProvider>
         </Providers>
