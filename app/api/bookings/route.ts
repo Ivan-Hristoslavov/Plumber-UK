@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabase } from "../../../lib/supabase";
 import { sendEmail, getAdminRecipient } from "@/lib/sendgrid";
 import { requireAdminAuth } from "@/lib/api-auth";
+import { findClosure } from "@/lib/closures";
 import { rateLimit } from "@/lib/rate-limit";
 import { buildBookingNotificationEmail } from "@/lib/email-builders";
 
@@ -106,10 +107,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const closure = findClosure(String(date));
+    if (closure) {
+      return NextResponse.json({ error: `${closure.title}. Please choose another day.` }, { status: 400 });
+    }
+
     // Check for booking conflicts - same date and time
     const { data: existingBookings, error: conflictError } = await supabase
       .from("bookings")
-      .select("id, customer_name, time")
+      .select("id")
       .eq("date", date)
       .eq("time", time)
       .in("status", ["scheduled", "pending", "confirmed"]);
@@ -127,7 +133,7 @@ export async function POST(request: NextRequest) {
         { 
           error: "Time slot already booked", 
           conflict: true,
-          message: `This time slot is already booked by ${existingBookings[0].customer_name}. Please select a different time.`
+          message: "That time has just been taken. Please choose another."
         },
         { status: 409 }
       );

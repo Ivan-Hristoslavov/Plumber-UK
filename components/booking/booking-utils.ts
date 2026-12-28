@@ -7,6 +7,8 @@
  * because the business is in London whatever the visitor's device says.
  */
 
+import { findClosure } from "@/lib/closures";
+
 export type DayOffPeriod = {
   start_date: string;
   end_date: string;
@@ -76,17 +78,22 @@ export function formatLongDate(date: string): string {
   });
 }
 
+/** "Wednesday 30 December" */
+export function formatDay(date: string): string {
+  return formatLongDate(date).replace(",", "").replace(/ \d{4}$/, "");
+}
+
 export function formatShortDate(date: string): string {
   const { year, monthIndex, day } = parseDateString(date);
   return new Date(Date.UTC(year, monthIndex, day)).toLocaleDateString("en-GB", {
     day: "numeric",
-    month: "short",
+    month: "long",
     timeZone: "UTC",
   });
 }
 
 export function findDayOff(date: string, periods: DayOffPeriod[]): DayOffPeriod | undefined {
-  return periods.find((period) => date >= period.start_date && date <= period.end_date);
+  return periods.find((period) => date >= period.start_date && date <= period.end_date) ?? findClosure(date);
 }
 
 export function isWorkingDay(date: string, workingDays: string[]): boolean {

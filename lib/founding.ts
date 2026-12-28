@@ -89,6 +89,11 @@ export function formatPlanPrice(price: number): string {
   return `£${price.toFixed(2)}`;
 }
 
+/** "£10" or "£6.99": pence only when there are some. */
+export function shortPlanPrice(price: number): string {
+  return Number.isInteger(price) ? `£${price}` : formatPlanPrice(price);
+}
+
 /** Hourly rates are usually whole pounds; show pence only when there are some. */
 export function formatRate(rate: number): string {
   return Number.isInteger(rate) ? `£${rate}` : `£${rate.toFixed(2)}`;

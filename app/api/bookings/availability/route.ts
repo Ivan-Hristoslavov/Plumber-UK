@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { findClosure } from "@/lib/closures";
 import { supabase } from "@/lib/supabase";
 
 export const dynamic = 'force-dynamic';
@@ -14,6 +15,11 @@ export async function GET(request: NextRequest) {
         { error: "Date parameter is required" },
         { status: 400 }
       );
+    }
+
+    const closure = findClosure(date);
+    if (closure) {
+      return NextResponse.json({ date, isDayOff: true, dayOffTitle: closure.title, bannerMessage: closure.banner_message, bookedTimes: [] });
     }
 
     // First, check if the date is in a day-off period
@@ -49,7 +55,7 @@ export async function GET(request: NextRequest) {
     // Get all booked time slots for the specified date
     const { data: bookedSlots, error } = await supabase
       .from("bookings")
-      .select("time, customer_name, status")
+      .select("time")
       .eq("date", date)
       .in("status", ["scheduled", "pending", "confirmed"]);
 
@@ -61,12 +67,8 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Return the booked time slots
-    const bookedTimes = bookedSlots?.map(slot => ({
-      time: slot.time,
-      customer: slot.customer_name,
-      status: slot.status
-    })) || [];
+    // Times only: this endpoint is public, so it must never say who booked.
+    const bookedTimes = bookedSlots?.map(slot => ({ time: slot.time })) || [];
 
     return NextResponse.json({
       date,

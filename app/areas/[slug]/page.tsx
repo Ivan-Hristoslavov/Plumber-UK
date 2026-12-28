@@ -2,12 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AreaPage } from "@/components/AreaPage";
-import { getAdminProfile } from "@/lib/admin-profile";
 import { createClient } from "@/lib/supabase/server";
-import { responseTimeMinutes } from "@/lib/response-time";
 import { BRAND_NAME } from "@/lib/brand";
-import { getAreaContent } from "@/lib/area-content";
-import { getActiveServices } from "@/lib/services";
+import { getJobs, getSiteFacts } from "@/lib/site-data";
+import { BASE_URL, breadcrumbs, pageMetadata } from "@/lib/site-seo";
+import { JsonLd } from "@/components/site/JsonLd";
 
 // Areas change rarely — regenerate hourly so new admin entries appear without a redeploy.
 export const revalidate = 3600;
@@ -16,8 +15,6 @@ type Area = {
   name: string;
   slug: string;
   postcode: string;
-  description: string;
-  response_time: string;
 };
 
 async function getActiveAreas(): Promise<Area[]> {
@@ -25,7 +22,7 @@ async function getActiveAreas(): Promise<Area[]> {
     const supabase = createClient();
     const { data, error } = await supabase
       .from("admin_areas_cover")
-      .select("name, slug, postcode, description, response_time")
+      .select("name, slug, postcode")
       .eq("is_active", true)
       .order("order", { ascending: true });
 
@@ -54,33 +51,13 @@ export async function generateMetadata({
 
   if (!area) return {};
 
-  const profile = await getAdminProfile();
-  const companyName = BRAND_NAME;
-  const base = process.env.NEXT_PUBLIC_SITE_URL || "https://fixmyleak.co.uk";
-  const responseTime = responseTimeMinutes(area.response_time || profile?.response_time);
-
-  // Root layout applies a `%s | <company>` template; the combined title stays
-  // under ~60 characters so it is not truncated in search results.
-  // Leak detection leads: it is what people in these areas search for most
-  // (Search Console), and boilers are left out because the site does not
-  // claim gas work.
-  const title = `Plumber & Leak Detection ${area.name} ${area.postcode}`;
-  const description = `Local plumber in ${area.name} (${area.postcode}): hidden leaks found and fixed, blocked drains, taps, toilets and showers. Typical ${responseTime}-minute response. Book online or call.`;
-
-  return {
-    title,
-    description,
-    alternates: { canonical: `${base}/areas/${area.slug}` },
-    openGraph: {
-      title,
-      description,
-      url: `${base}/areas/${area.slug}`,
-      type: "website",
-      locale: "en_GB",
-      siteName: companyName,
-      images: [{ url: "/fix_my_leak_logo.jpg", width: 1200, height: 630, alt: title }],
-    },
-  };
+  const { rate, hours } = await getSiteFacts();
+  return pageMetadata(
+    `/areas/${area.slug}`,
+    // Leak detection leads: it is what people in these areas search for most.
+    `Plumber & Leak Detection ${area.name} ${area.postcode}`,
+    `Plumbing company in ${area.name} (${area.postcode}): leaks, blocked drains, taps, toilets and showers. £${rate}/hr, no VAT added, no call-out fee. ${hours}.`,
+  );
 }
 
 export default async function AreaSlugPage({
@@ -94,122 +71,29 @@ export default async function AreaSlugPage({
 
   if (!area) notFound();
 
-  const profile = await getAdminProfile();
-  const base = process.env.NEXT_PUBLIC_SITE_URL || "https://fixmyleak.co.uk";
-
-  // Nearby areas power internal linking between area pages — the main reason
-  // these pages rank as a cluster rather than as isolated orphans.
-  const nearbyAreas = areas
-    .filter((a) => a.slug !== area.slug)
-    .slice(0, 6)
-    .map((a) => ({ name: a.name, slug: a.slug }));
-
-  const content = getAreaContent(area.slug, area.name, area.postcode);
-  const responseMinutes = responseTimeMinutes(area.response_time || profile?.response_time);
-  const services = await getActiveServices().catch(() => []);
-  const fromPrice = (slug: string) => {
-    const price = services.find((s) => s.slug === slug)?.price;
-    return price !== null && price !== undefined ? `from £${price}` : null;
-  };
-  const prices = { leakDetection: fromPrice("leak-detection") };
-
-  const places = content.neighbourhoods.length ? content.neighbourhoods.join(", ") : area.name;
-  const priceParts = [
-    prices.leakDetection && `leak detection starts ${prices.leakDetection}`,
-  ].filter(Boolean) as string[];
-  const priceSentence = priceParts.length
-    ? `${priceParts.join(" and ").replace(/^./, (c) => c.toUpperCase())}. `
-    : "";
-  const faqs = [
-    {
-      question: `Do you cover all of ${area.name}?`,
-      answer: `Yes. We work across ${area.name} (${content.postcodes.join(", ") || area.postcode}), including ${places}, and the neighbouring areas.`,
-    },
-    {
-      question: `How quickly can you get to me in ${area.name}?`,
-      answer: `Our typical response time in ${area.name} is around ${responseMinutes} minutes for urgent jobs. For other jobs you can book a time online that suits you.`,
-    },
-    {
-      question: "Can you find a hidden leak without ripping up floors?",
-      answer:
-        "We trace the leak to its source first, so only the spot that needs it is opened up. Damp patches, stains on the ceiling below, a meter that keeps moving or a higher water bill are the usual signs.",
-    },
-    {
-      question: `How much does a plumber in ${area.name} cost?`,
-      answer: `${priceSentence}You are told the price before any work starts, and there is nothing to pay upfront when you book.`,
-    },
-  ];
-
-  const serviceSchema = {
-    "@context": "https://schema.org",
-    "@type": "Service",
-    serviceType: "Plumbing and leak detection",
-    name: `Plumber & Leak Detection in ${area.name}`,
-    description: content.intro[0],
-    areaServed: {
-      "@type": "City",
-      name: area.name,
-      address: {
-        "@type": "PostalAddress",
-        postalCode: area.postcode,
-        addressLocality: area.name,
-        addressCountry: "GB",
-      },
-    },
-    provider: {
-      "@type": "Plumber",
-      name: BRAND_NAME,
-      telephone: profile?.phone || "+44 7541777225",
-      url: base,
-    },
-    url: `${base}/areas/${area.slug}`,
-  };
-
-  const breadcrumbSchema = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: base },
-      { "@type": "ListItem", position: 2, name: "Areas We Cover", item: `${base}/areas` },
-      {
-        "@type": "ListItem",
-        position: 3,
-        name: `Plumber ${area.name}`,
-        item: `${base}/areas/${area.slug}`,
-      },
-    ],
-  };
-
-  const faqSchema = {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: faqs.map((faq) => ({
-      "@type": "Question",
-      name: faq.question,
-      acceptedAnswer: { "@type": "Answer", text: faq.answer },
-    })),
-  };
+  const [facts, jobs] = await Promise.all([getSiteFacts(), getJobs()]);
+  const local = jobs.filter((job) => job.place.toLowerCase().startsWith(area.name.toLowerCase()));
 
   return (
-    <main className="min-h-screen bg-gray-100 dark:bg-gray-900 transition-colors duration-500">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceSchema) }}
+    <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Service",
+          serviceType: "Plumbing and leak detection",
+          name: `Plumbing and leak detection in ${area.name}`,
+          description: `Repairs and installations for homes, rentals and businesses in ${area.name}.`,
+          areaServed: {
+            "@type": "City",
+            name: area.name,
+            address: { "@type": "PostalAddress", postalCode: area.postcode, addressLocality: area.name, addressCountry: "GB" },
+          },
+          provider: { "@type": "Plumber", name: BRAND_NAME, telephone: facts.phone, url: BASE_URL },
+          url: `${BASE_URL}/areas/${area.slug}`,
+        }}
       />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
-      />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
-      <AreaPage
-        areaName={area.name}
-        postcode={area.postcode}
-        responseMinutes={responseMinutes}
-        content={content}
-        faqs={faqs}
-        prices={prices}
-        nearbyAreas={nearbyAreas}
-      />
-    </main>
+      <JsonLd data={breadcrumbs({ name: "Areas", path: "/areas" }, { name: area.name, path: `/areas/${area.slug}` })} />
+      <AreaPage name={area.name} postcode={area.postcode} facts={facts} jobs={local.length ? local.slice(0, 2) : jobs.slice(0, 2)} local={local.length > 0} />
+    </>
   );
 }

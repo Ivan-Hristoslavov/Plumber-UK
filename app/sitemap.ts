@@ -45,6 +45,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // 🗂️ HUB PAGES - index pages that gather the area and service children
   const hubPages: MetadataRoute.Sitemap = [
+    ...['work', 'about', 'contact', 'book'].map((path) => ({
+      url: `${baseUrl}/${path}`,
+      lastModified: currentDate,
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    })),
     {
       url: `${baseUrl}/services`,
       lastModified: currentDate,

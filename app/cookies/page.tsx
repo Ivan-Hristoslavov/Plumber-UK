@@ -1,27 +1,12 @@
-import type { Metadata } from 'next';
-import CookiesPageClient from './cookies-client';
-import { BRAND_NAME } from "@/lib/brand";
+import type { Metadata } from "next";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const companyName = BRAND_NAME;
-  const canonical = `${process.env.NEXT_PUBLIC_SITE_URL || 'https://fixmyleak.co.uk'}/cookies`;
-  
-  return {
-    title: `Cookie Policy`,
-    description: `Cookie policy for ${companyName} plumbing services. Information about how we use cookies and tracking technologies.`,
-    alternates: {
-      canonical,
-    },
-    openGraph: {
-      title: `Cookie Policy | ${companyName}`,
-      description: `Cookie policy for ${companyName} plumbing services. Information about how we use cookies and tracking technologies.`,
-      url: canonical,
-      type: "website",
-      siteName: companyName,
-    },
-  };
-}
+import { LegalPage } from "@/components/site/LegalPage";
+import { pageMetadata } from "@/lib/site-seo";
 
-export default function CookiesPage() {
-  return <CookiesPageClient />;
+export const revalidate = 300;
+
+export const metadata: Metadata = pageMetadata("/cookies", "Cookie Policy", "Which cookies this site uses and how to control them.");
+
+export default function Page() {
+  return <LegalPage table="cookies_policy" title="Cookie Policy" />;
 }

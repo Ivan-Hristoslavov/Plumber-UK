@@ -1,60 +1,48 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 
-import { DayOffBanner } from "./DayOffBanner";
-import { AdminProfile } from "@/lib/admin-profile";
-import { useActiveDayOffPeriods } from "@/hooks/useDayOffPeriods";
-import { CookieConsent } from "./CookieConsent";
+import type { SiteFacts } from "@/lib/site";
 
-import NavigationNavbar from "./NavigationNavbar";
-import { FloatingActions } from "./FloatingActions";
-import FooterMain from './FooterMain';
+import { CookieConsent } from "./CookieConsent";
+import { DayOffBanner } from "./DayOffBanner";
+import { ContactBar } from "./site/ContactBar";
+import { SiteFactsProvider } from "./site/SiteFacts";
+import { SiteFooter } from "./site/SiteFooter";
+import { SiteHeader } from "./site/SiteHeader";
+
+const LEGAL = ["/terms", "/privacy", "/cookies", "/gdpr", "/founding-100/terms"];
 
 export default function LayoutMain({
   children,
-  adminProfile,
+  facts,
+  fontClass,
 }: {
   children: React.ReactNode;
-  adminProfile: AdminProfile | null;
+  facts: SiteFacts;
+  fontClass: string;
 }) {
-  const [hasDayOffBanner, setHasDayOffBanner] = useState(false);
-  const pathname = usePathname();
-  const { activePeriods, loading } = useActiveDayOffPeriods();
+  const pathname = usePathname() || "/";
 
-  // Check if we're in admin panel
-  const isAdminPanel = pathname?.startsWith("/admin");
+  if (pathname.startsWith("/admin")) return <>{children}</>;
 
-  useEffect(() => {
-    if (!isAdminPanel) {
-      setHasDayOffBanner(activePeriods.length > 0);
-    }
-  }, [isAdminPanel, activePeriods]);
-
-  // If we're in admin panel, render only the children without main layout elements
-  if (isAdminPanel) {
-    return <>{children}</>;
-  }
+  const isHome = pathname === "/";
+  const isBooking = pathname === "/book";
+  const isContact = pathname === "/contact";
+  // Forms and legal text keep their own single action on screen, and the
+  // contact page is nothing but contact options.
+  const quiet = isBooking || isContact || pathname === "/founding-100/join" || LEGAL.includes(pathname);
 
   return (
-    <div className="min-h-screen flex flex-col bg-gray-100 dark:bg-gray-900" suppressHydrationWarning>
-      {/* Sticky header: banner + nav together to avoid any gap */}
-      <div className="sticky top-0 z-[60]">
+    <SiteFactsProvider value={facts}>
+      <div className={`site ${fontClass}`} style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
         <DayOffBanner />
-        <NavigationNavbar />
+        <SiteHeader actions={!quiet && !isHome} />
+        <main style={{ flex: 1 }}>{children}</main>
+        {!isBooking && <SiteFooter contact={!isContact} areas={pathname !== "/areas"} />}
+        {!quiet && <ContactBar />}
+        <CookieConsent />
       </div>
-      
-      {/* Main content with dynamic padding based on banner presence */}
-      <main className={`flex-grow transition-all duration-300 ${hasDayOffBanner ? 'pt-0' : 'pt-0'}`}>
-        {children}
-      </main>
-
-      <FloatingActions />
-      <FooterMain />
-      
-      {/* Cookie Consent Banner */}
-      <CookieConsent />
-    </div>
+    </SiteFactsProvider>
   );
 }
