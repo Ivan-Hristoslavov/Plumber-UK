@@ -2,7 +2,7 @@ import { cache } from "react";
 
 import { ABOUT_PHOTO_KEY, DEFAULT_ABOUT_PHOTO, parseAboutPhotoValue } from "@/lib/about-photo";
 import { getAdminProfile } from "@/lib/admin-profile";
-import { DEFAULT_EMAIL, DEFAULT_PHONE, type Job, type SiteFacts } from "@/lib/site";
+import { DEFAULT_EMAIL, DEFAULT_PHONE, type Job, type SiteFacts, type SiteService } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { formatHours } from "@/lib/working-hours";
 
@@ -63,7 +63,7 @@ const JOB_TEXT: Record<string, Pick<Job, "title" | "place" | "text"> | undefined
   "1c065ad2-4de2-457a-b366-dd3e7485f443": { title: "Kitchen tap replacement", place: "Wimbledon SW19", text: "New Hansgrohe tap, tested and checked under the sink." },
   "1bc257e6-7bee-4af1-bf56-43fd9bab1cde": { title: "Leaking radiator valve", place: "Chelsea", text: "The valve was leaking." },
   "cd7b8634-bd03-4474-8502-dbc756cf5b7a": { title: "New kitchen tap", place: "Balham", text: "" },
-  "359e6caf-f924-4efa-9ecf-566d486a0ec8": { title: "Leak on a towel rail", place: "", text: "The leak was at the pipe joint behind the rail." },
+  "359e6caf-f924-4efa-9ecf-566d486a0ec8": { title: "Towel rail", place: "", text: "Leaking joint repaired." },
   "27ff59a3-aec6-40cf-839a-42fceb0cf7ab": { title: "Shower drain", place: "", text: "" },
 };
 const JOB_ORDER = Object.keys(JOB_TEXT);
@@ -129,7 +129,8 @@ const REVIEW_EXCERPTS: Record<string, string> = {
   "1d3f36ce-4ef7-4469-9bb4-ec38738e9f82":
     "I had a leak that no one could fix—after three failed attempts from different plumbers, he was the one who finally solved the problem.",
 };
-export const HOME_REVIEWS = Object.keys(REVIEW_EXCERPTS).slice(0, 3);
+/** The one review quoted on the home page. */
+export const HOME_REVIEW = Object.keys(REVIEW_EXCERPTS)[1];
 export const LEAK_REVIEW = Object.keys(REVIEW_EXCERPTS)[3];
 
 /** Approved reviews left on this site: the rating summary and the quoted ones. */
@@ -161,6 +162,13 @@ export const getSiteReviews = cache(async (): Promise<{ average: number | null; 
     return { average: null, count: 0, quoted: [] };
   }
 });
+
+/** The photo that stands for a service in a list. */
+export function servicePhoto(service: SiteService, jobs: Job[]) {
+  const { jobId, which, position } = service.photo ?? { jobId: service.jobId, which: "after" as const, position: undefined };
+  const job = jobs.find((item) => item.id === jobId);
+  return job ? { src: job[which], position } : undefined;
+}
 
 /** Photo for a page heading, taken from a finished job. */
 export async function getTopPhoto(jobId: string, alt: string, position: string, which: "before" | "after" = "after") {

@@ -13,12 +13,16 @@ export const metadata: Metadata = pageMetadata(
 
 export default async function BookPage({ searchParams }: { searchParams: Promise<{ service?: string; area?: string }> }) {
   const { service, area } = await searchParams;
-  const photo = await getTopPhoto("1c065ad2-4de2-457a-b366-dd3e7485f443", "Water running from a kitchen tap", "50% 52%");
+  const [photo, donePhoto] = await Promise.all([
+    getTopPhoto("cd7b8634-bd03-4474-8502-dbc756cf5b7a", "Kitchen tap running into a white ceramic sink", "50% 70%", "before"),
+    getTopPhoto("8ee63c4d-cc88-4fb4-87ed-46761d588074", "Brushed brass shower controls on terrazzo tiles", "40% 50%"),
+  ]);
   return (
     <BookingWizard
       initialService={SERVICES.find((item) => item.id === service)?.id ?? ""}
       area={CORE_AREAS.find((item) => item.slug === area)}
       photo={photo}
+      donePhoto={donePhoto}
     />
   );
 }

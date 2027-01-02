@@ -1,24 +1,26 @@
 import Link from "next/link";
 
+import { Icon } from "@/components/site/Icons";
+import { PageTop } from "@/components/site/PageTop";
+
+const LINKS = [
+  { label: "Home", href: "/" },
+  { label: "Our services", href: "/services" },
+  { label: "Contact us", href: "/contact" },
+];
+
 export default function NotFound() {
   return (
-    <section className="full-deep on-deep">
-      <div className="wrap">
-        <div className="full-deep-in">
-          <h1 className="h1s" style={{ color: "#fff" }}>
-            We could not find that page
-          </h1>
-          <p className="lead">It may have moved. Try one of these instead.</p>
-          <div className="btns">
-            <Link href="/" className="btn btn-white">
-              Go to home
-            </Link>
-            <Link href="/services" className="btn btn-ghost">
-              See our services
+    <PageTop title="We could not find that page" text="It may have moved. Try one of these instead.">
+      <div style={{ marginTop: 20 }}>
+        {LINKS.map((item) => (
+          <div key={item.href}>
+            <Link href={item.href} className="link">
+              {item.label} <Icon name="arrow" size={19} />
             </Link>
           </div>
-        </div>
+        ))}
       </div>
-    </section>
+    </PageTop>
   );
 }

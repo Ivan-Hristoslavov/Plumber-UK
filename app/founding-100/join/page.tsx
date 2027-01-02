@@ -7,6 +7,7 @@ import { BRAND_NAME } from "@/lib/brand";
 import { resolveJoinPlan } from "@/lib/founding";
 import { getFoundingConfig, getFoundingPlaces } from "@/lib/founding-server";
 import { BOOK_HREF } from "@/lib/site";
+import { getTopPhoto } from "@/lib/site-data";
 
 export const dynamic = "force-dynamic";
 
@@ -31,11 +32,12 @@ export default async function FoundingJoinPage({ searchParams }: { searchParams:
         title={closed ? "Applications are closed" : `All ${config.limit} places are taken`}
         text="You can still book us for any plumbing job."
       >
-        <Link href={BOOK_HREF} className="btn btn-blue" style={{ marginTop: 24 }}>
+        <Link href={BOOK_HREF} className="btn solid" style={{ marginTop: 24 }}>
           Book a visit
         </Link>
       </PageTop>
     );
   }
-  return <FoundingJoinForm plans={config.plans} initialPlan={initialPlan.id} />;
+  const photo = await getTopPhoto("359e6caf-f924-4efa-9ecf-566d486a0ec8", "Chrome towel rail in a bathroom", "50% 25%");
+  return <FoundingJoinForm plans={config.plans} initialPlan={initialPlan.id} photo={photo} />;
 }

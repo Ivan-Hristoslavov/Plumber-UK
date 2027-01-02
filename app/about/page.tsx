@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 
-import { Tick } from "@/components/site/Icons";
 import { JsonLd } from "@/components/site/JsonLd";
 import { PageTop } from "@/components/site/PageTop";
 import { COMPANY_NUMBER } from "@/lib/site";
@@ -42,53 +41,52 @@ export default async function AboutPage() {
   return (
     <>
       <JsonLd data={breadcrumbs({ name: "About us", path: "/about" })} />
-      <PageTop title="About FixMyLeak" text="A registered plumbing and heating company." photo={photo} />
+      <PageTop title="About FixMyLeak" text="A registered plumbing and heating company based in South West London." photo={photo} />
       <section className="sec">
-        <div className="wrap two">
-          <div style={{ display: "grid", gap: 18, alignContent: "start" }}>
-            <p className="lead" style={{ color: "var(--ink)" }}>
-              We are a plumbing and heating company based in South West London. We look after homes and commercial properties, from a small
-              household repair to a larger installation.
+        <div className="wrap">
+          <div className="split wide-r">
+            <p style={{ fontSize: 20 }}>
+              We look after homes and commercial properties, from a small household repair to a larger installation. We work with a trusted
+              network of skilled professionals.
             </p>
-            <p className="txt">
-              We work with a trusted network of skilled professionals. Every job gets the same care, clear communication and attention to
-              detail.
-            </p>
+            <dl className="facts">
+              {details.map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-          <dl className="facts">
-            {details.map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
         </div>
       </section>
-      <section className="sec stone">
-        <div className="wrap two">
-          <div>
-            <h2 className="h2" style={{ marginBottom: 22 }}>
-              Our qualifications
-            </h2>
-            <ul className="checks">
-              {QUALIFICATIONS.map((item) => (
-                <li key={item}>
-                  <Tick />
-                  {item}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="led" style={{ alignSelf: "start" }}>
-            <div className="pic elb-tl" style={{ borderTopLeftRadius: 60 }}>
-              <Image src={portrait} alt="Plamen Zhelev, founder and lead plumbing engineer at FixMyLeak" fill sizes="190px" />
+      <section className="sec tint">
+        <div className="wrap">
+          <div className="split wide-r">
+            <div className="led">
+              <div className="pic">
+                <Image
+                  src={portrait}
+                  alt="Plamen Zhelev, founder and lead engineer at FixMyLeak"
+                  fill
+                  sizes="200px"
+                  style={{ objectPosition: "50% 15%" }}
+                />
+              </div>
+              <div>
+                <h2 className="h3">Led by Plamen Zhelev</h2>
+                <p className="txt" style={{ marginTop: 6 }}>
+                  Founder and lead engineer, with over 10 years in the trade.
+                </p>
+              </div>
             </div>
             <div>
-              <h2 className="h3">Led by Plamen Zhelev</h2>
-              <p className="txt" style={{ marginTop: 8 }}>
-                Founder and lead engineer, qualified in plumbing and heating, with over 10 years in the trade.
-              </p>
+              <h2 className="h2">Our qualifications</h2>
+              <ul className="lines" style={{ marginTop: 22 }}>
+                {QUALIFICATIONS.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>

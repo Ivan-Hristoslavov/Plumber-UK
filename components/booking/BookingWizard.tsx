@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { trackFormSubmission } from "@/components/GoogleAnalytics";
-import { Icon, Tick } from "@/components/site/Icons";
+import { DoneScreen } from "@/components/site/DoneScreen";
 import type { TopPhoto } from "@/components/site/PageTop";
 import { useSiteFacts } from "@/components/site/SiteFacts";
 import { useWorkingHours } from "@/hooks/useWorkingHours";
@@ -28,7 +28,6 @@ import {
   timeToMinutes,
 } from "./booking-utils";
 
-const STEPS = ["Job", "Date", "Details", "Review"];
 const TITLES = ["What do you need?", "When should we come?", "Where should we come?", "Check your booking"];
 const NEXT = ["Next: choose a day", "Next: your details", "Next: review"];
 
@@ -65,7 +64,17 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   ) : null;
 }
 
-export default function BookingWizard({ initialService, area, photo }: { initialService: string; area?: Area; photo?: TopPhoto }) {
+export default function BookingWizard({
+  initialService,
+  area,
+  photo,
+  donePhoto,
+}: {
+  initialService: string;
+  area?: Area;
+  photo?: TopPhoto;
+  donePhoto?: TopPhoto;
+}) {
   const { phone, rate } = useSiteFacts();
   const { workingHours, timeSlots, isLoading: hoursLoading } = useWorkingHours();
   const workingDays = Array.isArray(workingHours.workingDays) ? workingHours.workingDays : [];
@@ -147,9 +156,7 @@ export default function BookingWizard({ initialService, area, photo }: { initial
         setAvailability({
           date,
           bookedStarts: (data.bookedTimes || []).map((slot: { time: string }) => timeToMinutes(slot.time)),
-          dayOff: data.isDayOff
-            ? { title: data.dayOffTitle, description: data.dayOffDescription, banner: data.bannerMessage }
-            : null,
+          dayOff: data.isDayOff ? { title: data.dayOffTitle, description: data.dayOffDescription, banner: data.bannerMessage } : null,
         });
         setAvailabilityStatus("ready");
       })
@@ -160,10 +167,7 @@ export default function BookingWizard({ initialService, area, photo }: { initial
     return () => controller.abort();
   }, [date, availabilityTick]);
 
-  const slots = useMemo(
-    () => timeSlots.map(parseSlot).filter((slot): slot is Slot => slot !== null),
-    [timeSlots],
-  );
+  const slots = useMemo(() => timeSlots.map(parseSlot).filter((slot): slot is Slot => slot !== null), [timeSlots]);
 
   const currentAvailability = availability && availability.date === date ? availability : null;
   const dayOff = currentAvailability?.dayOff ?? null;
@@ -324,39 +328,20 @@ export default function BookingWizard({ initialService, area, photo }: { initial
 
   if (confirmation) {
     return (
-      <section ref={topRef} className="full-deep on-deep">
-        {photo && (
-          <div className="full-deep-pic">
-            <Image src={photo.src} alt="" fill sizes="44vw" style={{ objectPosition: photo.position }} />
-          </div>
-        )}
-        <div className="wrap">
-          <div className="full-deep-in">
-            <h1 ref={headingRef} tabIndex={-1} className="h1s" style={{ color: "#fff", outline: "none" }}>
-              We have your booking
-            </h1>
-            <p className="lead">
-              Thank you. You asked for {confirmation.day} at {confirmation.time}.
-            </p>
-            <ul className="checks" style={{ margin: "24px 0 30px" }}>
-              {["We call you to confirm the time.", "There is nothing to pay now.", "Our engineer arrives at the agreed time."].map((line) => (
-                <li key={line}>
-                  <Tick />
-                  {line}
-                </li>
-              ))}
-            </ul>
-            <Link href="/" className="btn btn-white">
-              Back to home
-            </Link>
-          </div>
-        </div>
-      </section>
+      <div ref={topRef}>
+        <DoneScreen
+          headingRef={headingRef}
+          title="We have your booking"
+          text={`Thank you. You asked for ${confirmation.day} at ${confirmation.time}.`}
+          next={["We call you to confirm the time.", "There is nothing to pay now.", "Our engineer arrives at the agreed time."]}
+          photo={donePhoto}
+        />
+      </div>
     );
   }
 
   const loadingDates = !today || !periodsLoaded || hoursLoading;
-  const pay = `£${rate}/hr, final price. No payment now. We call you to confirm.`;
+  const pay = `£${rate} an hour, final price. No payment now. We call you to confirm.`;
   const when = date && time && selectedSlot ? `${formatDay(date)}, ${startOf(selectedSlot.slot)}` : "To choose";
   // The closed periods still ahead, named once under the calendar.
   const closures = loadingDates
@@ -376,226 +361,240 @@ export default function BookingWizard({ initialService, area, photo }: { initial
   });
 
   return (
-    <div ref={topRef} className="book">
-      <form
-        className="book-main"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (step === 3) void submit();
-          else next();
-        }}
-      >
-        <ol className="steps" aria-label="Booking progress">
-          {STEPS.map((label, index) => (
-            <li key={label} className={index < step ? "done" : index === step ? "now" : undefined} aria-current={index === step ? "step" : undefined}>
-              <button type="button" disabled={index >= step} onClick={() => goTo(index)}>
-                <i>{index < step && <Icon name="check" size={14} weight={3} />}</i>
-                {label}
-              </button>
-            </li>
-          ))}
-        </ol>
-
-        <h1 ref={headingRef} tabIndex={-1} className="h2" style={{ marginBottom: 20, outline: "none" }}>
-          {TITLES[step]}
-        </h1>
-
-        {formError && (
-          <p role="alert" className="errbox" style={{ marginBottom: 20 }}>
-            {formError}
-          </p>
-        )}
-
-        {step === 0 && (
-          <>
-            <fieldset className="jobs">
-              <legend className="sr-only">Service</legend>
-              {SERVICES.map((item) => (
-                <label key={item.id} className="radio" style={{ minHeight: 54 }}>
-                  <input type="radio" name="service" value={item.id} checked={serviceId === item.id} onChange={() => setServiceId(item.id)} />
-                  <b style={{ fontWeight: 600 }}>{item.name}</b>
-                </label>
+    <div ref={topRef} className="task">
+      <div className="wrap">
+        <div className="split wide-l">
+          <form
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (step === 3) void submit();
+              else next();
+            }}
+          >
+            <p className="txt">Step {step + 1} of 4</p>
+            <div className="bar" aria-hidden="true">
+              {TITLES.map((title, index) => (
+                <span key={title} className={index <= step ? "on" : undefined} />
               ))}
-            </fieldset>
-            <div style={{ marginTop: 22 }}>
-              <label className="label" htmlFor="booking-description">
-                What is the problem? (optional)
-              </label>
-              <textarea
-                id="booking-description"
-                className="field"
-                rows={2}
-                maxLength={1000}
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-              />
             </div>
-          </>
-        )}
 
-        {step === 1 &&
-          (loadingDates ? (
-            <p className="txt" style={{ minHeight: 420 }}>
-              Loading free days…
-            </p>
-          ) : (
-            <>
-              <BookingCalendar value={date} onChange={onPickDate} today={today} maxDate={maxDate} periods={periods} workingDays={workingDays} />
-              {closures.length > 0 && (
-                <p className="txt small" style={{ marginTop: 14 }}>
-                  Struck-out days: {closures.join("; ")}.
-                </p>
-              )}
-              <div ref={slotsRef} style={{ marginTop: 24, scrollMarginTop: 90 }}>
-                <h2 style={{ marginBottom: 12, fontWeight: 700 }}>{date ? formatDay(date) : "No free days"}</h2>
-                {!date ? (
-                  <p className="txt">There are no free days in the next three months. Please call us on {displayPhone(phone)}.</p>
-                ) : availabilityStatus === "error" ? (
-                  <p role="alert" className="txt">
-                    We could not load the free times.{" "}
-                    <button type="button" className="alink" onClick={() => setAvailabilityTick((tick) => tick + 1)}>
-                      Try again
-                    </button>
-                  </p>
-                ) : !ready ? (
-                  <p className="txt" style={{ minHeight: 96 }}>
-                    Loading free times…
-                  </p>
-                ) : dayOff || availableCount === 0 ? (
-                  <p className="txt">
-                    {dayOff ? `${dayOff.title || "We are closed on this day"}.` : isToday ? "No more free times today." : "This day is fully booked."}{" "}
-                    <button type="button" className="alink" onClick={checkTomorrow}>
-                      Show the next free day
-                    </button>
-                  </p>
-                ) : (
-                  <div className="slots" role="group" aria-label="Start times">
-                    {slotInfo
-                      .filter((item) => item.status !== "past")
-                      .map(({ slot, status }) => (
-                        <button
-                          key={slot.value}
-                          type="button"
-                          className="slot"
-                          disabled={status !== "available"}
-                          aria-pressed={time === slot.value}
-                          aria-label={status === "available" ? undefined : `${startOf(slot)}, booked`}
-                          onClick={() => setTime(slot.value)}
-                        >
-                          {startOf(slot)}
-                        </button>
-                      ))}
-                  </div>
-                )}
+            <h1 ref={headingRef} tabIndex={-1} className="h1 s" style={{ marginBottom: 28 }}>
+              {TITLES[step]}
+            </h1>
+
+            {formError && (
+              <p role="alert" className="errbox" style={{ marginBottom: 20 }}>
+                {formError}
+              </p>
+            )}
+
+            {step === 0 && (
+              <div className="form">
+                <div>
+                  <label className="label" htmlFor="booking-service">
+                    Service
+                  </label>
+                  <select id="booking-service" className="field" value={serviceId} onChange={(event) => setServiceId(event.target.value)}>
+                    <option value="" disabled>
+                      Choose a service
+                    </option>
+                    {SERVICES.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="label" htmlFor="booking-description">
+                    What is the problem? (optional)
+                  </label>
+                  <textarea
+                    id="booking-description"
+                    className="field"
+                    rows={4}
+                    maxLength={1000}
+                    placeholder="For example: water under the kitchen sink"
+                    value={description}
+                    onChange={(event) => setDescription(event.target.value)}
+                  />
+                </div>
               </div>
-            </>
-          ))}
+            )}
 
-        {step === 2 && (
-          <div style={{ display: "grid", gap: 18, maxWidth: 640 }}>
-            <div>
-              <label className="label" htmlFor="booking-name">
-                Full name
-              </label>
-              <input {...input("name")} type="text" autoComplete="name" />
-              <FieldError id="booking-name-error" message={showError_("name")} />
-            </div>
-            <div>
-              <label className="label" htmlFor="booking-phone">
-                Phone
-              </label>
-              <input {...input("phone")} type="tel" autoComplete="tel" />
-              <FieldError id="booking-phone-error" message={showError_("phone")} />
-            </div>
-            <div>
-              <label className="label" htmlFor="booking-email">
-                Email
-              </label>
-              <input {...input("email")} type="email" autoComplete="email" />
-              <FieldError id="booking-email-error" message={showError_("email")} />
-            </div>
-            <div>
-              <label className="label" htmlFor="booking-address">
-                Address of the job, with postcode
-              </label>
-              <input {...input("address")} type="text" autoComplete="street-address" placeholder={area ? `Street, ${area.name}, ${area.postcode}` : undefined} />
-              <FieldError id="booking-address-error" message={showError_("address")} />
-            </div>
-          </div>
-        )}
-
-        {step === 3 && service && selectedSlot && (
-          <>
-            <dl className="review" style={{ maxWidth: 680 }}>
-              {(
-                [
-                  ["Service", service.name, 0],
-                  ...(description.trim() ? [["Problem", description.trim(), 0]] : []),
-                  ["Day and time", when, 1],
-                  ["Name", details.name, 2],
-                  ["Phone", details.phone, 2],
-                  ["Email", details.email, 2],
-                  ["Address", details.address, 2],
-                ] as [string, string, number][]
-              ).map(([label, value, target]) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                  <button type="button" onClick={() => goTo(target)} aria-label={`Change ${label.toLowerCase()}`}>
-                    Change
-                  </button>
+            {step === 1 &&
+              (loadingDates ? (
+                <p className="txt" style={{ minHeight: 420 }}>
+                  Loading free days…
+                </p>
+              ) : (
+                <div className="when">
+                  <div>
+                    <BookingCalendar value={date} onChange={onPickDate} today={today} maxDate={maxDate} periods={periods} workingDays={workingDays} />
+                    {closures.length > 0 && (
+                      <p className="txt small" style={{ marginTop: 14 }}>
+                        Struck-out days: {closures.join("; ")}.
+                      </p>
+                    )}
+                  </div>
+                  <div ref={slotsRef} className="times">
+                    <h2 className="h3">{date ? formatDay(date) : "No free days"}</h2>
+                    {!date ? (
+                      <p className="txt">There are no free days in the next three months. Please call us on {displayPhone(phone)}.</p>
+                    ) : availabilityStatus === "error" ? (
+                      <p role="alert" className="txt">
+                        We could not load the free times.{" "}
+                        <button type="button" className="alink" onClick={() => setAvailabilityTick((tick) => tick + 1)}>
+                          Try again
+                        </button>
+                      </p>
+                    ) : !ready ? (
+                      <p className="txt" style={{ minHeight: 96 }}>
+                        Loading free times…
+                      </p>
+                    ) : dayOff || availableCount === 0 ? (
+                      <p className="txt">
+                        {dayOff
+                          ? `${dayOff.title || "We are closed on this day"}.`
+                          : isToday
+                            ? "No more free times today."
+                            : "This day is fully booked."}{" "}
+                        <button type="button" className="alink" onClick={checkTomorrow}>
+                          Show the next free day
+                        </button>
+                      </p>
+                    ) : (
+                      <div className="slots" role="group" aria-label="Start times">
+                        {slotInfo
+                          .filter((item) => item.status !== "past")
+                          .map(({ slot, status }) => (
+                            <button
+                              key={slot.value}
+                              type="button"
+                              className="slot"
+                              disabled={status !== "available"}
+                              aria-pressed={time === slot.value}
+                              aria-label={status === "available" ? undefined : `${startOf(slot)}, booked`}
+                              onClick={() => setTime(slot.value)}
+                            >
+                              {startOf(slot)}
+                            </button>
+                          ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               ))}
-            </dl>
-            <p className="pay" style={{ marginTop: 18, fontWeight: 600, lineHeight: 1.5 }}>
-              {pay}
-            </p>
-            <p className="txt small" style={{ marginTop: 14 }}>
-              By sending this you agree to our{" "}
-              <Link href="/privacy" className="alink" target="_blank">
-                Privacy Policy
-              </Link>
-              .
-            </p>
-          </>
-        )}
 
-        <div className="btns">
-          <button type="submit" className="btn btn-blue" disabled={submitting || (step === 0 && !jobValid) || (step === 1 && !whenValid)}>
-            {step < 3 ? NEXT[step] : submitting ? "Sending…" : "Send booking"}
-          </button>
-          {step > 0 && (
-            <button type="button" className="btn btn-line" disabled={submitting} onClick={() => goTo(step - 1)}>
-              Back
-            </button>
-          )}
+            {step === 2 && (
+              <div className="form">
+                <div>
+                  <label className="label" htmlFor="booking-name">
+                    Full name
+                  </label>
+                  <input {...input("name")} type="text" autoComplete="name" />
+                  <FieldError id="booking-name-error" message={showError_("name")} />
+                </div>
+                <div>
+                  <label className="label" htmlFor="booking-phone">
+                    Phone
+                  </label>
+                  <input {...input("phone")} type="tel" autoComplete="tel" />
+                  <FieldError id="booking-phone-error" message={showError_("phone")} />
+                </div>
+                <div>
+                  <label className="label" htmlFor="booking-email">
+                    Email
+                  </label>
+                  <input {...input("email")} type="email" autoComplete="email" />
+                  <FieldError id="booking-email-error" message={showError_("email")} />
+                </div>
+                <div>
+                  <label className="label" htmlFor="booking-address">
+                    Address of the job, with postcode
+                  </label>
+                  <input
+                    {...input("address")}
+                    type="text"
+                    autoComplete="street-address"
+                    placeholder={area ? `Street, ${area.name}, ${area.postcode}` : undefined}
+                  />
+                  <FieldError id="booking-address-error" message={showError_("address")} />
+                </div>
+              </div>
+            )}
+
+            {step === 3 && service && selectedSlot && (
+              <>
+                <dl className="facts review">
+                  {(
+                    [
+                      ["Service", service.name, 0],
+                      ...(description.trim() ? [["Problem", description.trim(), 0]] : []),
+                      ["Day and time", when, 1],
+                      ["Name", details.name, 2],
+                      ["Phone", details.phone, 2],
+                      ["Email", details.email, 2],
+                      ["Address", details.address, 2],
+                    ] as [string, string, number][]
+                  ).map(([label, value, target]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                      <button type="button" className="alink" onClick={() => goTo(target)} aria-label={`Change ${label.toLowerCase()}`}>
+                        Change
+                      </button>
+                    </div>
+                  ))}
+                </dl>
+                <p className="txt" style={{ marginTop: 16 }}>
+                  By sending this you agree to our{" "}
+                  <Link href="/privacy" className="alink" target="_blank">
+                    Privacy Policy
+                  </Link>
+                  .
+                </p>
+              </>
+            )}
+
+            <div className="btns">
+              <button type="submit" className="btn solid" disabled={submitting || (step === 0 && !jobValid) || (step === 1 && !whenValid)}>
+                {step < 3 ? NEXT[step] : submitting ? "Sending…" : "Send booking"}
+              </button>
+              {step > 0 && (
+                <button type="button" className="btn" disabled={submitting} onClick={() => goTo(step - 1)}>
+                  Back
+                </button>
+              )}
+            </div>
+          </form>
+
+          <aside className="visit">
+            {photo && (
+              <div className="pic">
+                <Image src={photo.src} alt={photo.alt} fill sizes="(min-width: 1024px) 30vw, 1px" style={{ objectPosition: photo.position }} />
+              </div>
+            )}
+            <h2 className="h3" style={{ marginBottom: 14 }}>
+              {step === 3 ? "Before you send" : "Your visit"}
+            </h2>
+            {step < 3 && (
+              <dl>
+                <div>
+                  <dt>Service</dt>
+                  <dd>{service?.name ?? "To choose"}</dd>
+                </div>
+                <div>
+                  <dt>Day and time</dt>
+                  <dd>{when}</dd>
+                </div>
+              </dl>
+            )}
+            <p className="pay">{pay}</p>
+          </aside>
         </div>
-      </form>
-
-      <aside className="book-side on-deep">
-        <h2 className="h2" style={{ marginBottom: 20 }}>
-          {step === 3 ? "Before you send" : "Your visit"}
-        </h2>
-        {step < 3 && (
-          <dl>
-            <div>
-              <dt>Service</dt>
-              <dd>{service?.name ?? "To choose"}</dd>
-            </div>
-            <div>
-              <dt>Day and time</dt>
-              <dd>{when}</dd>
-            </div>
-          </dl>
-        )}
-        <p className="pay">{pay}</p>
-        {photo && (
-          <div className="pic">
-            <Image src={photo.src} alt={photo.alt} fill sizes="33vw" style={{ objectPosition: photo.position }} />
-          </div>
-        )}
-      </aside>
+      </div>
     </div>
   );
 }

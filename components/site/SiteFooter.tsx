@@ -19,21 +19,32 @@ const LEGAL = [
 export function SiteFooter({ contact = true, areas = true }: { contact?: boolean; areas?: boolean }) {
   const { email, hours } = useSiteFacts();
   return (
-    <footer className="ftr on-deep">
+    <footer className="ftr edge">
       <div className="wrap">
         <div className="ftr-grid">
-          <div>
+          <div className="how">
             <Logo />
-            <p style={{ marginTop: 14 }}>
-              PZ Plumbing Ltd, trading as FixMyLeak.
-              <br />
-              {COMPANY_LINE}
-            </p>
+            {contact && (
+              <div style={{ marginTop: 12 }}>
+                <PhoneLink from="footer" />
+                <a href={`mailto:${email}`}>{email}</a>
+                <p style={{ marginTop: 6 }}>{hours}</p>
+              </div>
+            )}
+          </div>
+          <div className="ftr-areas">
+            {areas &&
+              CORE_AREAS.map((area, index) => (
+                <span key={area.slug}>
+                  {index > 0 && ", "}
+                  <Link href={`/areas/${area.slug}`}>{area.name}</Link>
+                </span>
+              ))}
           </div>
           <nav aria-label="Pages">
             {NAV.map((item) => (
               <Link key={item.href} href={item.href}>
-                {item.label === "Contact" ? "Contact and support" : item.label}
+                {item.label}
               </Link>
             ))}
           </nav>
@@ -44,25 +55,8 @@ export function SiteFooter({ contact = true, areas = true }: { contact?: boolean
               </Link>
             ))}
           </nav>
-          {contact ? (
-            <div className="how">
-              <PhoneLink from="footer" />
-              <a href={`mailto:${email}`}>{email}</a>
-              {hours}
-            </div>
-          ) : (
-            <div />
-          )}
         </div>
-        {areas && (
-          <div className="ftr-areas">
-            {CORE_AREAS.map((area) => (
-              <Link key={area.slug} href={`/areas/${area.slug}`}>
-                {area.name} {area.postcode}
-              </Link>
-            ))}
-          </div>
-        )}
+        <p className="ftr-end">PZ Plumbing Ltd, trading as FixMyLeak. {COMPANY_LINE}</p>
       </div>
     </footer>
   );

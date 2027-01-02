@@ -1,4 +1,4 @@
-import { Fira_Code as FontMono, Host_Grotesk, Inter as FontSans } from "next/font/google";
+import { Fira_Code as FontMono, Hanken_Grotesk, Inter as FontSans } from "next/font/google";
 
 export const fontSans = FontSans({
   subsets: ["latin"],
@@ -11,7 +11,7 @@ export const fontMono = FontMono({
 });
 
 /** Typeface of the public website (see styles/site.css). */
-export const fontSite = Host_Grotesk({
+export const fontSite = Hanken_Grotesk({
   subsets: ["latin"],
   variable: "--font-site",
   display: "swap",

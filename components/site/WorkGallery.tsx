@@ -1,77 +1,77 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
-import type { Job } from "@/lib/site";
+import { type Job, jobName } from "@/lib/site";
 
 import { BeforeAfter } from "./BeforeAfter";
 
-const DESKTOP = "(min-width: 1024px)";
+const PER_PAGE = 5;
 
 /** One large before-and-after with a paged list of jobs beside it. */
 export function WorkGallery({ jobs }: { jobs: Job[] }) {
-  const [perPage, setPerPage] = useState(6);
   const [page, setPage] = useState(0);
-  const [selected, setSelected] = useState(jobs[0]?.id);
+  const [selected, setSelected] = useState(0);
   const stage = useRef<HTMLDivElement>(null);
 
-  // Six jobs fit beside the photo on a desktop, four under it on a phone.
-  useEffect(() => {
-    const query = window.matchMedia(DESKTOP);
-    const update = () => {
-      setPerPage(query.matches ? 6 : 4);
-      setPage(0);
-    };
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-
-  const job = jobs.find((item) => item.id === selected) ?? jobs[0];
+  const job = jobs[selected];
   if (!job) return null;
 
-  const pages = Math.ceil(jobs.length / perPage);
-  const first = page * perPage;
-  const shown = jobs.slice(first, first + perPage);
+  const pages = Math.ceil(jobs.length / PER_PAGE);
+  const first = page * PER_PAGE;
 
-  const pick = (id: string) => {
-    setSelected(id);
+  const pick = (index: number) => {
+    setSelected(index);
     // On a phone the photo sits above the list; bring it back into view.
-    if (stage.current && stage.current.getBoundingClientRect().top < 62) {
+    if (stage.current && stage.current.getBoundingClientRect().top < 0) {
       stage.current.scrollIntoView({ block: "start", behavior: "smooth" });
     }
   };
 
   return (
-    <div className="work">
-      <div ref={stage} style={{ scrollMarginTop: 76 }}>
-        <BeforeAfter key={job.id} job={job} className="elb-tl" priority />
-        <p style={{ marginTop: 14, lineHeight: 1.5 }} aria-live="polite">
-          <b>{job.place ? `${job.title}, ${job.place}` : job.title}.</b> <span className="txt">{job.text}</span>
-        </p>
+    <div className="split work">
+      <div ref={stage} style={{ scrollMarginTop: 16 }}>
+        <BeforeAfter key={job.id} job={job} sizes="(min-width: 1024px) 62vw, 100vw" priority />
+        <div style={{ marginTop: 14 }} aria-live="polite">
+          <h2 className="h3 l">{jobName(job)}</h2>
+          {job.text && (
+            <p className="txt" style={{ marginTop: 4 }}>
+              {job.text}
+            </p>
+          )}
+        </div>
       </div>
       <div>
-        {shown.map((item) => (
-          <button key={item.id} type="button" className="pick" aria-pressed={item.id === job.id} onClick={() => pick(item.id)}>
+        {jobs.slice(first, first + PER_PAGE).map((item, offset) => (
+          <button key={item.id} type="button" className="pick" aria-pressed={first + offset === selected} onClick={() => pick(first + offset)}>
             <span className="pic">
-              <Image src={item.after} alt="" fill sizes="84px" />
+              <Image src={item.after} alt="" fill sizes="92px" />
             </span>
             <span>
               <b>{item.title}</b>
-              {item.place}
+              <span className="txt">{item.place}</span>
             </span>
           </button>
         ))}
         {pages > 1 && (
           <nav className="pager" aria-label="Pages of jobs">
-            {Array.from({ length: pages }, (_, i) => (
-              <button key={i} type="button" aria-label={`Page ${i + 1}`} aria-current={i === page ? "page" : undefined} onClick={() => setPage(i)}>
-                {i + 1}
+            {Array.from({ length: pages }, (_, index) => (
+              <button
+                key={index}
+                type="button"
+                aria-label={`Page ${index + 1}`}
+                aria-current={index === page ? "page" : undefined}
+                onClick={() => {
+                  setPage(index);
+                  pick(index * PER_PAGE);
+                }}
+              >
+                {index + 1}
               </button>
             ))}
-            <span style={{ marginLeft: 8 }}>
-              Jobs {first + 1}–{Math.min(first + perPage, jobs.length)} of {jobs.length}
+            <span style={{ marginLeft: 10 }}>
+              {first + 1}–{Math.min(first + PER_PAGE, jobs.length)} of {jobs.length}
             </span>
           </nav>
         )}

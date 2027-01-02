@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { Tick } from "@/components/site/Icons";
-import { PageTop } from "@/components/site/PageTop";
+import { DoneScreen } from "@/components/site/DoneScreen";
+import type { TopPhoto } from "@/components/site/PageTop";
 import {
   FOUNDING_HREF,
   FOUNDING_TERMS_VERSION,
@@ -17,7 +17,7 @@ import {
 
 type Status = "idle" | "submitting" | "done";
 
-export default function FoundingJoinForm({ plans, initialPlan }: { plans: FoundingPlan[]; initialPlan: FoundingPlanId }) {
+export default function FoundingJoinForm({ plans, initialPlan, photo }: { plans: FoundingPlan[]; initialPlan: FoundingPlanId; photo?: TopPhoto }) {
   const [plan, setPlan] = useState<FoundingPlanId>(initialPlan);
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -68,38 +68,25 @@ export default function FoundingJoinForm({ plans, initialPlan }: { plans: Foundi
 
   if (status === "done") {
     return (
-      <section className="full-deep on-deep">
-        <div className="wrap">
-          <div className="full-deep-in">
-            <h1 className="h1s" style={{ color: "#fff" }}>
-              We have your application
-            </h1>
-            <p className="lead">Thank you for applying for the {selected.name} plan. We have not taken any payment.</p>
-            <ul className="checks" style={{ margin: "24px 0 30px" }}>
-              {["We call you to talk it through.", "Then we confirm your place, start date and payment method in writing."].map((line) => (
-                <li key={line}>
-                  <Tick />
-                  {line}
-                </li>
-              ))}
-            </ul>
-            <Link href="/" className="btn btn-white">
-              Back to home
-            </Link>
-          </div>
-        </div>
-      </section>
+      <DoneScreen
+        title="We have your application"
+        text={`Thank you for applying for the ${selected.name} plan. We have not taken any payment.`}
+        next={["We call you to talk it through.", "We confirm your place, start date and payment method in writing."]}
+        photo={photo}
+      />
     );
   }
 
   return (
-    <>
-      <PageTop title="Apply for membership" />
-      <form onSubmit={handleSubmit} className="sec">
-        <div className="wrap two" style={{ alignItems: "start" }}>
+    <form onSubmit={handleSubmit} className="task">
+      <div className="wrap">
+        <h1 className="h1 s" style={{ marginBottom: 36 }}>
+          Apply for membership
+        </h1>
+        <div className="split">
           <div>
-            <fieldset style={{ display: "grid", gap: 10 }}>
-              <legend className="h2 s" style={{ marginBottom: 16 }}>
+            <fieldset>
+              <legend className="h3" style={{ marginBottom: 14 }}>
                 Your plan
               </legend>
               {plans.map((option) => (
@@ -114,24 +101,23 @@ export default function FoundingJoinForm({ plans, initialPlan }: { plans: Foundi
                   />
                   <span>
                     <b>{option.name}</b>
-                    <br />
-                    {option.comingSoon ? "Not open yet" : `${formatRate(option.labourRate)}/hr labour`}
+                    <span className="txt">{option.comingSoon ? "Not open yet" : `${shortPlanPrice(option.price)} a month`}</span>
                   </span>
-                  <span className="r">{shortPlanPrice(option.price)}/month</span>
+                  <span className="r">{formatRate(option.labourRate)} an hour</span>
                 </label>
               ))}
             </fieldset>
-            <p className="txt stone" style={{ marginTop: 14, padding: "16px 18px", borderRadius: 8 }}>
-              We take no payment now. We call you, then confirm your place, start date and how payment works in writing. Materials and parking
-              are charged separately, and you can cancel at any time.
+            <p className="txt" style={{ marginTop: 20 }}>
+              We take no payment now. We call you, then confirm your place, start date and how payment works in writing. Materials and parking are
+              charged separately, and you can cancel at any time.
             </p>
           </div>
 
           <div>
-            <h2 className="h2 s" style={{ marginBottom: 16 }}>
+            <h2 className="h3" style={{ marginBottom: 14 }}>
               You and your home
             </h2>
-            <div className="form-grid">
+            <div className="form pair" style={{ maxWidth: "none" }}>
               <div className="w">
                 <label className="label" htmlFor="fullName">
                   Full name
@@ -154,7 +140,16 @@ export default function FoundingJoinForm({ plans, initialPlan }: { plans: Foundi
                 <label className="label" htmlFor="address">
                   Property address
                 </label>
-                <input className="field" id="address" name="address" type="text" autoComplete="street-address" required minLength={5} maxLength={300} />
+                <input
+                  className="field"
+                  id="address"
+                  name="address"
+                  type="text"
+                  autoComplete="street-address"
+                  required
+                  minLength={5}
+                  maxLength={300}
+                />
               </div>
               <div>
                 <label className="label" htmlFor="postcode">
@@ -191,12 +186,12 @@ export default function FoundingJoinForm({ plans, initialPlan }: { plans: Foundi
                 {error}
               </p>
             )}
-            <button type="submit" className="btn btn-blue" disabled={status === "submitting"}>
+            <button type="submit" className="btn solid" disabled={status === "submitting"}>
               {status === "submitting" ? "Sending…" : "Send application"}
             </button>
           </div>
         </div>
-      </form>
-    </>
+      </div>
+    </form>
   );
 }

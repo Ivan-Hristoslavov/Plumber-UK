@@ -1,7 +1,6 @@
 import { BeforeAfter } from "@/components/site/BeforeAfter";
-import { Tick } from "@/components/site/Icons";
 import { PageTop, type TopPhoto } from "@/components/site/PageTop";
-import type { Job } from "@/lib/site";
+import { type Job, jobName } from "@/lib/site";
 import type { SiteReview } from "@/lib/site-data";
 
 export function ServicePage({
@@ -22,49 +21,43 @@ export function ServicePage({
   return (
     <>
       <PageTop title={title} text={text} photo={photo} />
-      <section className="sec">
-        <div className="wrap two">
-          <div>
-            {covers.length > 0 && (
-              <>
-                <h2 className="h2" style={{ marginBottom: 20 }}>
-                  What we do
-                </h2>
-                <ul className="checks">
-                  {covers.map((item) => (
-                    <li key={item}>
-                      <Tick />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              </>
+      <section className="sec tint">
+        <div className="wrap">
+          <div className="split">
+            {job && (
+              <div>
+                <BeforeAfter job={job} />
+                <p className="job-cap">
+                  <b>{jobName(job)}.</b> <span className="txt">{job.text}</span>
+                </p>
+              </div>
             )}
-            <div className="members" style={{ marginTop: 28, padding: "20px 22px" }}>
-              <h3 className="h3">Before we arrive</h3>
-              <p className="txt" style={{ marginTop: 6 }}>
+            <div>
+              {covers.length > 0 && (
+                <>
+                  <h2 className="h2">What we do</h2>
+                  <ul className="lines" style={{ margin: "24px 0" }}>
+                    {covers.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              <p className="txt" style={{ maxWidth: 480 }}>
                 Send us a photo on WhatsApp first. We can often tell you what is needed before we come.
               </p>
             </div>
           </div>
-          {job && (
-            <div>
-              <BeforeAfter job={job} className="elb-tr" sizes="(min-width: 768px) 50vw, 100vw" />
-              <p className="txt small" style={{ marginTop: 12 }}>
-                {job.place ? `${job.title}, ${job.place}` : job.title}
-              </p>
-            </div>
-          )}
         </div>
       </section>
       {review && (
-        <section className="sec stone">
-          <blockquote className="wrap">
-            <p className="h3" style={{ maxWidth: 820, lineHeight: 1.45, fontWeight: 600 }}>
-              “{review.text}”
-            </p>
-            <footer style={{ marginTop: 14, fontWeight: 650 }}>{review.name}</footer>
-          </blockquote>
+        <section className="sec">
+          <div className="wrap">
+            <blockquote style={{ maxWidth: 860 }}>
+              <p className="quote l">“{review.text}”</p>
+              <footer className="quote-by">{review.name}</footer>
+            </blockquote>
+          </div>
         </section>
       )}
     </>

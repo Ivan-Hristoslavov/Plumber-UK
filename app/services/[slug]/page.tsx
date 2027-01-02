@@ -97,7 +97,7 @@ export default async function ServiceSlugPage({
       <JsonLd data={breadcrumbs({ name: "Services", path: "/services" }, { name, path: `/services/${service.slug}` })} />
       <ServicePage
         title={name}
-        text={`${text} £${facts.rate}/hr, final price.`}
+        text={`${text} £${facts.rate} an hour, final price.`}
         covers={isLeaks ? LEAK_STEPS : (getServiceContent(service.slug)?.covers ?? [])}
         job={jobs.find((job) => job.id === known?.jobId)}
         photo={photo}

@@ -93,7 +93,7 @@ export default async function AreaSlugPage({
         }}
       />
       <JsonLd data={breadcrumbs({ name: "Areas", path: "/areas" }, { name: area.name, path: `/areas/${area.slug}` })} />
-      <AreaPage name={area.name} postcode={area.postcode} facts={facts} jobs={local.length ? local.slice(0, 2) : jobs.slice(0, 2)} local={local.length > 0} />
+      <AreaPage name={area.name} postcode={area.postcode} jobs={local.length ? local.slice(0, 2) : jobs.slice(0, 2)} local={local.length > 0} />
     </>
   );
 }

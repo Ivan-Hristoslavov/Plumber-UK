@@ -9,7 +9,7 @@ import { DayOffBanner } from "./DayOffBanner";
 import { ContactBar } from "./site/ContactBar";
 import { SiteFactsProvider } from "./site/SiteFacts";
 import { SiteFooter } from "./site/SiteFooter";
-import { SiteHeader } from "./site/SiteHeader";
+import { SiteHeader, TaskHeader } from "./site/SiteHeader";
 
 const LEGAL = ["/terms", "/privacy", "/cookies", "/gdpr", "/founding-100/terms"];
 
@@ -27,20 +27,21 @@ export default function LayoutMain({
   if (pathname.startsWith("/admin")) return <>{children}</>;
 
   const isHome = pathname === "/";
+  // Booking and applying are single tasks: no menu or footer to wander into.
   const isBooking = pathname === "/book";
+  const isTask = isBooking || pathname === "/founding-100/join";
   const isContact = pathname === "/contact";
-  // Forms and legal text keep their own single action on screen, and the
-  // contact page is nothing but contact options.
-  const quiet = isBooking || isContact || pathname === "/founding-100/join" || LEGAL.includes(pathname);
+  // The contact page is nothing but contact options, and legal text needs none.
+  const quiet = isTask || isContact || LEGAL.includes(pathname);
 
   return (
     <SiteFactsProvider value={facts}>
       <div className={`site ${fontClass}`} style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
         <DayOffBanner />
-        <SiteHeader actions={!quiet && !isHome} />
+        {isTask ? <TaskHeader closeHref={isBooking ? "/" : "/founding-100"} /> : <SiteHeader book={!quiet && !isHome} />}
         <main style={{ flex: 1 }}>{children}</main>
-        {!isBooking && <SiteFooter contact={!isContact} areas={pathname !== "/areas"} />}
-        {!quiet && <ContactBar />}
+        {!isTask && <SiteFooter contact={!isContact} areas={pathname !== "/areas"} />}
+        {!quiet && <ContactBar from="contact_bar" fixed />}
         <CookieConsent />
       </div>
     </SiteFactsProvider>

@@ -61,10 +61,10 @@ export function CookieConsent() {
           </p>
         </div>
         <div className="btns">
-          <button type="button" onClick={handleReject} className="btn btn-line">
+          <button type="button" onClick={handleReject} className="btn">
             Reject
           </button>
-          <button type="button" onClick={handleAccept} className="btn btn-line">
+          <button type="button" onClick={handleAccept} className="btn">
             Accept
           </button>
         </div>

@@ -40,7 +40,7 @@ export async function LegalPage({ table, title }: { table: LegalTable; title: st
           }))}
         />
       ) : (
-        <section className="sec">
+        <section className="sec flush">
           <p className="wrap txt">
             We could not load this text. Please try again, or call <PhoneLink from="legal" className="alink" /> and we will send it to you.
           </p>

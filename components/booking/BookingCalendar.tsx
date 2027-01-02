@@ -61,52 +61,38 @@ function Month({ month, value, onChange, ...rules }: Props & { month: number }) 
   );
 }
 
-/**
- * Two months side by side on a desktop, one on a phone, always on screen. Weeks
- * start on Monday, as in the UK. Closed days are struck out.
- */
+/** One month at a time. Weeks start on Monday, as in the UK. Closed days are struck out. */
 export default function BookingCalendar(props: Props) {
   const { value, today, maxDate } = props;
-  const [first, setFirst] = useState(monthOf(value || today));
+  const [month, setMonth] = useState(monthOf(value || today));
 
-  // Follow the selection when it lands outside the months on screen.
+  // Follow the selection when it lands outside the month on screen.
   useEffect(() => {
-    if (!value) return;
-    const month = monthOf(value);
-    setFirst((current) => (month === current || month === current + 1 ? current : month));
+    if (value) setMonth(monthOf(value));
   }, [value]);
 
-  const label = (month: number) =>
-    new Date(Date.UTC(Math.floor(month / 12), month % 12, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  const label = new Date(Date.UTC(Math.floor(month / 12), month % 12, 1)).toLocaleDateString("en-GB", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
 
   return (
-    <div className="months">
-      {[first, first + 1].map((month, index) => (
-        <div key={index}>
-          <div className="cal-head">
-            <button
-              type="button"
-              aria-label="Previous month"
-              disabled={first <= monthOf(today)}
-              style={index === 1 ? { visibility: "hidden" } : undefined}
-              onClick={() => setFirst(first - 1)}
-            >
-              <Icon name="left" />
-            </button>
-            <span aria-live="polite">{label(month)}</span>
-            <button
-              type="button"
-              className={index === 0 ? "next-phone" : undefined}
-              aria-label="Next month"
-              disabled={first >= monthOf(maxDate)}
-              onClick={() => setFirst(first + 1)}
-            >
-              <Icon name="right" />
-            </button>
-          </div>
-          <Month {...props} month={month} />
+    <div>
+      <div className="cal-head">
+        <h2 className="h3" aria-live="polite">
+          {label}
+        </h2>
+        <div style={{ display: "flex" }}>
+          <button type="button" aria-label="Previous month" disabled={month <= monthOf(today)} onClick={() => setMonth(month - 1)}>
+            <Icon name="left" />
+          </button>
+          <button type="button" aria-label="Next month" disabled={month >= monthOf(maxDate)} onClick={() => setMonth(month + 1)}>
+            <Icon name="right" />
+          </button>
         </div>
-      ))}
+      </div>
+      <Month {...props} month={month} />
     </div>
   );
 }

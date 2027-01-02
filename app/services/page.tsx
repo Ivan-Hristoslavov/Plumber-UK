@@ -6,7 +6,7 @@ import { Icon } from "@/components/site/Icons";
 import { JsonLd } from "@/components/site/JsonLd";
 import { PageTop } from "@/components/site/PageTop";
 import { AREAS_SENTENCE, SERVICES } from "@/lib/site";
-import { getJobs, getSiteFacts, getTopPhoto } from "@/lib/site-data";
+import { getJobs, getSiteFacts, servicePhoto } from "@/lib/site-data";
 import { BASE_URL, breadcrumbs, pageMetadata } from "@/lib/site-seo";
 
 export const revalidate = 300;
@@ -21,11 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ServicesPage() {
-  const [facts, jobs, photo] = await Promise.all([
-    getSiteFacts(),
-    getJobs(),
-    getTopPhoto("8ee63c4d-cc88-4fb4-87ed-46761d588074", "Brass shower control on a terrazzo wall", "50% 55%"),
-  ]);
+  const [facts, jobs] = await Promise.all([getSiteFacts(), getJobs()]);
 
   return (
     <>
@@ -42,20 +38,20 @@ export default async function ServicesPage() {
           })),
         }}
       />
-      <PageTop title="Our services" text={`£${facts.rate}/hr for every job. Final price, no VAT added, no call-out fee.`} photo={photo} />
-      <section className="sec">
+      <PageTop title="Our services" text={`£${facts.rate} an hour for every job. No VAT added and no call-\u2060out fee.`} />
+      <section className="sec tint">
         <div className="wrap svc-grid">
           {SERVICES.map((service) => {
-            const job = jobs.find((item) => item.id === service.jobId);
+            const photo = servicePhoto(service, jobs);
             return (
               <div key={service.id} id={service.id} className="svc">
-                <div className="pic">{job && <Image src={job.after} alt={job.title} fill sizes="180px" />}</div>
+                <div className="pic">{photo && <Image src={photo.src} alt="" fill sizes="220px" style={{ objectPosition: photo.position }} />}</div>
                 <div>
                   <h2 className="h3">{service.name}</h2>
                   <p className="txt">{service.text}</p>
                   {service.href && (
                     <Link href={service.href} className="link">
-                      How we do it <Icon name="arrow" size={18} />
+                      How we do it <Icon name="arrow" size={19} />
                     </Link>
                   )}
                 </div>
