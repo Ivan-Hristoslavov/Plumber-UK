@@ -1,29 +1,25 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 import { ServicePage } from "@/components/ServicePage";
-import { getAdminProfile } from "@/lib/admin-profile";
-import { getActiveServices } from "@/lib/services";
-import { createClient } from "@/lib/supabase/server";
-import { responseTimeMinutes } from "@/lib/response-time";
+import { getActiveServices, isHiddenServiceSlug } from "@/lib/services";
 import { BRAND_NAME } from "@/lib/brand";
+import { getServiceContent } from "@/lib/service-content";
+import { AREAS_SENTENCE, CORE_AREAS, SERVICES } from "@/lib/site";
+import { LEAK_REVIEW, getJobs, getSiteFacts, getSiteReviews, getTopPhoto } from "@/lib/site-data";
+import { BASE_URL, breadcrumbs, pageMetadata } from "@/lib/site-seo";
+import { JsonLd } from "@/components/site/JsonLd";
 
 export const revalidate = 3600;
 
-async function getAreas() {
-  try {
-    const supabase = createClient();
-    const { data } = await supabase
-      .from("admin_areas_cover")
-      .select("name, slug, postcode")
-      .eq("is_active", true)
-      .order("order", { ascending: true });
+/** Wording for services that also appear in the site's own list of eight. */
+const siteService = (slug: string) => SERVICES.find((item) => item.href === `/services/${slug}`);
 
-    return data || [];
-  } catch {
-    return [];
-  }
-}
+const LEAK_STEPS = [
+  "Find where the water is coming from",
+  "Repair or replace the faulty pipe, joint or fitting",
+  "Check that everything is dry before we leave",
+];
 
 export async function generateStaticParams() {
   const services = await getActiveServices();
@@ -42,33 +38,13 @@ export async function generateMetadata({
 
   if (!service) return {};
 
-  const profile = await getAdminProfile();
-  const base = process.env.NEXT_PUBLIC_SITE_URL || "https://fixmyleak.co.uk";
-  const responseTime = responseTimeMinutes(profile?.response_time);
-  const priceSuffix = service.price !== null ? ` From £${service.price}.` : "";
-
-  const title = `${service.name} South West London`;
-  const rawDescription = `${service.description || service.name} across Clapham, Balham, Chelsea, Battersea, Wandsworth and Streatham.${priceSuffix} ${responseTime}-minute emergency response, fully insured. Call now.`;
-  // Search results cut off around 160 characters; end on a whole word instead.
-  const description =
-    rawDescription.length <= 160
-      ? rawDescription
-      : `${rawDescription.slice(0, 157).replace(/\s+\S*$/, "")}...`;
-
-  return {
+  const { rate, hours } = await getSiteFacts();
+  const title = getServiceContent(service.slug)?.title ?? `${service.name} in South West London`;
+  return pageMetadata(
+    `/services/${service.slug}`,
     title,
-    description,
-    alternates: { canonical: `${base}/services/${service.slug}` },
-    openGraph: {
-      title,
-      description,
-      url: `${base}/services/${service.slug}`,
-      type: "website",
-      locale: "en_GB",
-      siteName: BRAND_NAME,
-      images: [{ url: "/fix_my_leak_logo.jpg", width: 1200, height: 630, alt: title }],
-    },
-  };
+    `${siteService(service.slug)?.text ?? `${service.name}.`} ${AREAS_SENTENCE}. £${rate}/hr, no VAT added. ${hours}.`,
+  );
 }
 
 export default async function ServiceSlugPage({
@@ -77,86 +53,56 @@ export default async function ServiceSlugPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [services, areas, profile] = await Promise.all([
-    getActiveServices(),
-    getAreas(),
-    getAdminProfile(),
-  ]);
+  const [services, facts, jobs, reviews] = await Promise.all([getActiveServices(), getSiteFacts(), getJobs(), getSiteReviews()]);
   const service = services.find((s) => s.slug === slug);
 
-  if (!service) notFound();
+  if (!service) {
+    // A service switched off in the admin keeps its old visitors and search
+    // ranking by sending them to the list of services.
+    if (await isHiddenServiceSlug(slug)) permanentRedirect("/services");
+    notFound();
+  }
 
-  const base = process.env.NEXT_PUBLIC_SITE_URL || "https://fixmyleak.co.uk";
-  const description = service.description || `Professional ${service.name.toLowerCase()} across South West London.`;
-
-  const serviceSchema = {
-    "@context": "https://schema.org",
-    "@type": "Service",
-    serviceType: service.name,
-    name: `${service.name} in South West London`,
-    description,
-    ...(service.price !== null && {
-      offers: {
-        "@type": "Offer",
-        price: service.price,
-        priceCurrency: "GBP",
-        availability: "https://schema.org/InStock",
-      },
-    }),
-    areaServed: areas.map((area: { name: string; postcode: string }) => ({
-      "@type": "City",
-      name: area.name,
-      address: {
-        "@type": "PostalAddress",
-        postalCode: area.postcode,
-        addressLocality: area.name,
-        addressCountry: "GB",
-      },
-    })),
-    provider: {
-      "@type": "Plumber",
-      name: BRAND_NAME,
-      telephone: profile?.phone || "+44 7541777225",
-      url: base,
-    },
-    url: `${base}/services/${service.slug}`,
-  };
-
-  const breadcrumbSchema = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: base },
-      { "@type": "ListItem", position: 2, name: "Services", item: `${base}/services` },
-      {
-        "@type": "ListItem",
-        position: 3,
-        name: service.name,
-        item: `${base}/services/${service.slug}`,
-      },
-    ],
-  };
+  const known = siteService(slug);
+  const isLeaks = known?.id === "leaks";
+  const name = known?.name ?? service.name;
+  const text = known?.text ?? service.description ?? `${service.name} across South West London.`;
+  const photo = isLeaks
+    ? await getTopPhoto("359e6caf-f924-4efa-9ecf-566d486a0ec8", "Chrome pipe joint on a towel rail", "50% 60%", "before")
+    : undefined;
 
   return (
-    <main className="min-h-screen bg-gray-100 dark:bg-gray-900 transition-colors duration-500">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceSchema) }}
+    <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "Service",
+          serviceType: name,
+          name: `${name} in South West London`,
+          description: text,
+          offers: {
+            "@type": "Offer",
+            priceSpecification: {
+              "@type": "UnitPriceSpecification",
+              price: facts.rate,
+              priceCurrency: "GBP",
+              unitCode: "HUR",
+            },
+          },
+          areaServed: CORE_AREAS.map((area) => ({ "@type": "City", name: area.name })),
+          provider: { "@type": "Plumber", name: BRAND_NAME, telephone: facts.phone, url: BASE_URL },
+          url: `${BASE_URL}/services/${service.slug}`,
+        }}
       />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
-      />
+      <JsonLd data={breadcrumbs({ name: "Services", path: "/services" }, { name, path: `/services/${service.slug}` })} />
       <ServicePage
-        name={service.name}
-        description={description}
-        price={service.price}
-        durationMinutes={service.duration_minutes}
-        areas={areas}
-        relatedServices={services
-          .filter((s) => s.slug !== service.slug)
-          .map((s) => ({ name: s.name, slug: s.slug, price: s.price }))}
+        title={name}
+        text={`${text} £${facts.rate} an hour, final price.`}
+        covers={isLeaks ? LEAK_STEPS : (getServiceContent(service.slug)?.covers ?? [])}
+        job={jobs.find((job) => job.id === known?.jobId)}
+        photo={photo}
+        review={isLeaks ? reviews.quoted.find((review) => review.id === LEAK_REVIEW) : undefined}
       />
-    </main>
+    </>
   );
 }

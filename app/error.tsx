@@ -16,16 +16,16 @@ export default function Error({
   }, [error]);
 
   return (
-    <div>
-      <h2>Something went wrong!</h2>
-      <button
-        onClick={
-          // Attempt to recover by trying to re-render the segment
-          () => reset()
-        }
-      >
-        Try again
-      </button>
+    <div className="top">
+      <div className="wrap">
+        <h1 className="h1">Something went wrong</h1>
+        <p className="lead">Please try again. If it keeps happening, call us.</p>
+        <div className="btns">
+          <button type="button" className="btn solid" onClick={() => reset()}>
+            Try again
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

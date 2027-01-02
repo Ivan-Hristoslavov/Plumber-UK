@@ -1,11 +1,14 @@
 "use client";
 
 import Script from "next/script";
+import { GoogleTagManager } from "@next/third-parties/google";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-// Replace with your actual Google Analytics Measurement ID
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || 'G-QPF9F5SRFG';
+
+const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
+const CLARITY_PROJECT_ID = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID || 'y1fa7es4u6';
 
 // Google Ads Conversion ID from environment variables
 const GOOGLE_ADS_CONVERSION_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_ID;
@@ -17,6 +20,10 @@ function hasCookieConsent(): boolean {
   return consent === "accepted";
 }
 
+/**
+ * Every analytics script on the site, loaded only after the visitor accepts
+ * cookies: Google Analytics, Tag Manager and Microsoft Clarity.
+ */
 export function GoogleAnalytics() {
   const pathname = usePathname();
   const [hasConsent, setHasConsent] = useState(false);
@@ -56,7 +63,7 @@ export function GoogleAnalytics() {
   }, [hasConsent]);
 
   useEffect(() => {
-    if (hasConsent && isMounted && GA_MEASUREMENT_ID && GA_MEASUREMENT_ID !== 'G-QPF9F5SRFG') {
+    if (hasConsent && isMounted && GA_MEASUREMENT_ID) {
       // Track page view when pathname changes
       if (typeof window !== "undefined" && window.gtag) {
         window.gtag("config", GA_MEASUREMENT_ID, {
@@ -67,7 +74,7 @@ export function GoogleAnalytics() {
   }, [pathname, hasConsent, isMounted]);
 
   // Don't render until mounted to avoid hydration issues
-  if (!isMounted || !GA_MEASUREMENT_ID || GA_MEASUREMENT_ID === 'G-QPF9F5SRFG' || !hasConsent) {
+  if (!isMounted || !GA_MEASUREMENT_ID || !hasConsent) {
     return null;
   }
 
@@ -90,13 +97,25 @@ export function GoogleAnalytics() {
           });
         `}
       </Script>
+      {CLARITY_PROJECT_ID && (
+        <Script id="microsoft-clarity" strategy="afterInteractive">
+          {`
+            (function(c,l,a,r,i,t,y){
+                c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+                t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+                y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+            })(window, document, "clarity", "script", "${CLARITY_PROJECT_ID}");
+          `}
+        </Script>
+      )}
+      {GTM_ID && <GoogleTagManager gtmId={GTM_ID} />}
     </>
   );
 }
 
 // Utility function to track custom events
 export function trackEvent(eventName: string, parameters?: Record<string, unknown>) {
-  if (typeof window !== "undefined" && window.gtag && GA_MEASUREMENT_ID !== 'G-QPF9F5SRFG' && hasCookieConsent()) {
+  if (typeof window !== "undefined" && window.gtag && hasCookieConsent()) {
     window.gtag("event", eventName, parameters);
   }
 }
@@ -139,7 +158,7 @@ export function trackPhoneCall(location: string) {
   });
   
   // Also track as Google Ads conversion
-  if (typeof window !== 'undefined' && window.gtag && GA_MEASUREMENT_ID !== 'G-QPF9F5SRFG' && GOOGLE_ADS_CONVERSION_ID) {
+  if (typeof window !== 'undefined' && window.gtag && GOOGLE_ADS_CONVERSION_ID) {
     window.gtag('event', 'conversion', {
       'send_to': GOOGLE_ADS_CONVERSION_ID,
       'value': 1.0,

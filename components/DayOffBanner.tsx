@@ -1,7 +1,10 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import { getLondonNow } from '@/components/booking/booking-utils';
 import { useActiveDayOffPeriods, DayOffPeriod } from '@/hooks/useDayOffPeriods';
+import { findClosure } from '@/lib/closures';
+
 interface DayOffBannerProps {
   previewPeriod?: Partial<DayOffPeriod>;
   compact?: boolean;
@@ -32,18 +35,17 @@ export function DayOffBanner({ previewPeriod, compact = false }: DayOffBannerPro
       );
       setActivePeriod(sortedPeriods[0]);
     } else {
-      setActivePeriod(null);
+      setActivePeriod((findClosure(getLondonNow().date) as DayOffPeriod | undefined) ?? null);
     }
   }, [previewPeriod, activePeriods]);
 
   if (loading && !previewPeriod) return null;
   if (!activePeriod) return null;
 
-  const isPreview = Boolean(previewPeriod);
   const start = new Date(activePeriod.start_date);
   const end = new Date(activePeriod.end_date);
   const dateRange = `${start.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' })} – ${end.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: '2-digit' })}`;
-  const message = activePeriod.banner_message || activePeriod.title;
+  const message = (activePeriod.banner_message || activePeriod.title).replace(/[.\s]+$/, '');
 
   // Compact mode: for AdminDayOffManager preview
   if (compact) {
@@ -68,50 +70,12 @@ export function DayOffBanner({ previewPeriod, compact = false }: DayOffBannerPro
     );
   }
 
-  // Main banner: smaller on mobile only, full size on desktop (no scroll shrink to avoid gap)
+  // Main banner: one quiet line in the site's blue. It only renders while the
+  // period overlaps today, so it disappears by itself once the dates pass.
+  const back = new Date(end.getTime() + 86_400_000).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
   return (
-    <div
-      className="w-full bg-gradient-to-r from-amber-500 via-yellow-400 to-orange-500 shadow-lg border-b border-amber-300/50 py-2 md:py-3"
-      data-day-off-banner
-    >
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        {/* Mobile: centered stacked, compact */}
-        <div className="flex flex-col items-center text-center md:hidden gap-0.5">
-          <div className="flex items-center gap-1.5">
-            <div className="bg-amber-700 rounded-full flex items-center justify-center flex-shrink-0 w-4 h-4">
-              <svg className="text-white h-2 w-2" fill="currentColor" viewBox="0 0 20 20">
-                <path clipRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" fillRule="evenodd" />
-              </svg>
-            </div>
-            <span className="font-bold text-amber-900 uppercase tracking-wide text-xs">
-              Day Off Notice
-            </span>
-          </div>
-          <p className="text-amber-900 font-medium break-words w-full px-1 text-xs">{message}</p>
-          <p className="text-amber-800 font-semibold text-[11px]" suppressHydrationWarning>📅 {dateRange}</p>
-        </div>
-
-        {/* Desktop: one line, full size */}
-        <div className="hidden md:flex items-center justify-between gap-6 lg:gap-8">
-          <div className="flex items-center gap-3 flex-shrink-0">
-            <div className="bg-amber-700 rounded-full flex items-center justify-center flex-shrink-0 w-6 h-6">
-              <svg className="text-white h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
-                <path clipRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" fillRule="evenodd" />
-              </svg>
-            </div>
-            <span className="font-bold text-amber-900 uppercase tracking-wide whitespace-nowrap text-sm">
-              Day Off Notice
-            </span>
-          </div>
-          <div className="flex-1 min-w-0 px-4 border-x border-amber-400/60">
-            <p className="text-amber-900 font-medium truncate text-sm" title={message}>{message}</p>
-          </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <span className="text-amber-900">📅</span>
-            <span className="font-semibold text-amber-900 whitespace-nowrap text-sm" suppressHydrationWarning>{dateRange}</span>
-          </div>
-        </div>
-      </div>
+    <div className="notice" data-day-off-banner>
+      {message}. We are booking visits from {back}.
     </div>
   );
 }

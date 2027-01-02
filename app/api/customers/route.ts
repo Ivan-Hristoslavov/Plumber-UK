@@ -26,7 +26,9 @@ export async function GET(request: NextRequest) {
     if (email) {
       const { data: customers, error } = await supabase
         .from("customers")
-        .select("*")
+        // Anyone can call this lookup, so it only confirms a match; the rest of
+        // the record is for signed-in admins.
+        .select(isPublicEmailLookup ? "id, email" : "*")
         .eq("email", email);
 
       if (error) {

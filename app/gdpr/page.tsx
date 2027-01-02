@@ -1,27 +1,12 @@
-import type { Metadata } from 'next';
-import GDPRPageClient from './gdpr-client';
-import { BRAND_NAME } from "@/lib/brand";
+import type { Metadata } from "next";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const companyName = BRAND_NAME;
-  const canonical = `${process.env.NEXT_PUBLIC_SITE_URL || 'https://fixmyleak.co.uk'}/gdpr`;
-  
-  return {
-    title: `GDPR Compliance`,
-    description: `GDPR compliance information for ${companyName} plumbing services. Your rights regarding personal data protection.`,
-    alternates: {
-      canonical,
-    },
-    openGraph: {
-      title: `GDPR Compliance | ${companyName}`,
-      description: `GDPR compliance information for ${companyName} plumbing services. Your rights regarding personal data protection.`,
-      url: canonical,
-      type: "website",
-      siteName: companyName,
-    },
-  };
-}
+import { LegalPage } from "@/components/site/LegalPage";
+import { pageMetadata } from "@/lib/site-seo";
 
-export default function GDPRPage() {
-  return <GDPRPageClient />;
+export const revalidate = 300;
+
+export const metadata: Metadata = pageMetadata("/gdpr", "Your Data", "Your rights over the personal data we hold, and how to use them.");
+
+export default function Page() {
+  return <LegalPage table="gdpr_policy" title="Your Data" />;
 }

@@ -1,10 +1,9 @@
 import "@/styles/globals.css";
+import "@/styles/site.css";
 import { Metadata, Viewport } from "next";
-import Script from "next/script";
 import clsx from "clsx";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
-import { GoogleTagManager } from "@next/third-parties/google";
 
 import { Providers } from "./providers";
 import { ToastProvider } from "@/components/Toast";
@@ -12,64 +11,33 @@ import HashNavigation from "@/components/HashNavigation";
 import { AdminProfileProvider } from "@/components/AdminProfileContext";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 
-import { fontSans } from "@/config/fonts";
+import { fontSans, fontSite } from "@/config/fonts";
 import LayoutMain from "@/components/LayoutMain";
 import { getAdminProfile } from "@/lib/admin-profile";
+import { getSiteFacts } from "@/lib/site-data";
+import { AREAS_SENTENCE, CORE_AREAS, SERVICES } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { BRAND_NAME, legalName } from "@/lib/brand";
-
-const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID || 'G-QPF9F5SRFG';
-const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
-const CLARITY_PROJECT_ID = process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID || 'y1fa7es4u6';
+import { credentialsSentence, getPublicCredentials } from "@/lib/credentials";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const profile = await getAdminProfile();
+  const { hours, rate } = await getSiteFacts();
+  const credentials = credentialsSentence(await getPublicCredentials());
   const companyName = BRAND_NAME;
+  const title = `${companyName} | Plumbing company in South West London`;
+  const description = `Plumbing repairs and installations in ${AREAS_SENTENCE}. £${rate}/hr, no VAT added, no call-out fee. ${hours}.${credentials}`;
 
-  // Ensure years_of_experience includes "Years" if not already present
-  const yearsExperience = profile?.years_of_experience 
-    ? (profile.years_of_experience.toLowerCase().includes('years') 
-        ? profile.years_of_experience 
-        : `${profile.years_of_experience} Years`)
-    : "10+ Years";
-
-  const responseTime = profile?.response_time || "45 minutes";
-  // Normalize response time to avoid duplication (remove any existing "minute/minutes")
-  const responseTimeNormalized = responseTime.replace(/\s+(minutes?|mins?)\s*/gi, '').trim();
-  
   return {
     metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://fixmyleak.co.uk'),
     title: {
-      default: `${companyName} | Emergency Plumber London – Same Day Service`,
+      default: title,
       template: `%s | ${companyName}`,
     },
-    description: `Emergency plumber covering South West London — Clapham, Chelsea, Battersea, Balham and more. ${responseTimeNormalized}-minute response, same-day service. Gas Safe registered, fully insured.`,
+    description,
     keywords: [
-      "emergency plumber London",
-      "plumber Clapham",
-      "plumber Chelsea", 
-      "plumber Battersea",
-      "plumber Balham",
-      "plumber Wandsworth",
-      "plumber Streatham",
-      "leak detection London",
-      "same day plumber",
-      "emergency callout London",
-      "boiler repair London",
-      "bathroom installation London",
-      "kitchen plumbing London",
-      "gas safe plumber London",
-      "plumbing emergency London",
-      "24 hour plumber London",
-      "plumber SW4",
-      "plumber SW12", 
-      "plumber SW3",
-      "plumber SW8",
-      "plumber SW18",
-      "plumber SW16",
-      "fix my leak",
-      "emergency plumbing services",
-      "professional plumber London"
+      "plumbing company South West London",
+      "leak detection South West London",
+      ...CORE_AREAS.flatMap((area) => [`plumber ${area.name}`, `plumber ${area.postcode}`]),
     ],
     authors: [{ name: companyName }],
     creator: companyName,
@@ -90,8 +58,8 @@ export async function generateMetadata(): Promise<Metadata> {
       apple: "/apple-touch-icon.png?v=2",
     },
     openGraph: {
-      title: `${companyName} - Emergency Plumber London | Same Day Service`,
-      description: `Professional emergency plumber covering South West London with ${responseTimeNormalized}-minute response time. Free call consultation. Gas Safe registered, fully insured.`,
+      title,
+      description,
       type: "website",
       locale: "en_GB",
       siteName: companyName,
@@ -101,14 +69,14 @@ export async function generateMetadata(): Promise<Metadata> {
           url: "/fix_my_leak_logo.jpg",
           width: 1200,
           height: 630,
-          alt: `${companyName} - Professional Emergency Plumber London`,
+          alt: companyName,
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
-      title: `${companyName} - Emergency Plumber London`,
-      description: `Professional emergency plumber covering South West London with same-day service. ${responseTimeNormalized}-minute response time.`,
+      title,
+      description,
       images: ["/fix_my_leak_logo.jpg"],
       creator: "@fixmyleak",
       site: "@fixmyleak",
@@ -134,9 +102,9 @@ export async function generateMetadata(): Promise<Metadata> {
       "geo.placename": "London",
       "geo.position": "51.5074;-0.1278",
       "ICBM": "51.5074, -0.1278",
-      "DC.title": `${companyName} - Emergency Plumber London`,
-      "DC.description": `Professional emergency plumber covering South West London with ${responseTimeNormalized}-minute response time.`,
-      "DC.subject": "Emergency Plumber London, Plumbing Services, Leak Detection",
+      "DC.title": title,
+      "DC.description": description,
+      "DC.subject": "Plumber London, Plumbing Services, Leak Detection",
       "DC.creator": companyName,
       "DC.publisher": companyName,
       "DC.contributor": companyName,
@@ -146,7 +114,7 @@ export async function generateMetadata(): Promise<Metadata> {
       "DC.identifier": process.env.NEXT_PUBLIC_SITE_URL || 'https://fixmyleak.co.uk',
       "DC.language": "en",
       "DC.coverage": "South West London",
-      "DC.rights": "Copyright © 2024 FixMyLeak. All rights reserved.",
+      "DC.rights": `Copyright © ${new Date().getFullYear()} ${companyName}. All rights reserved.`,
     },
   };
 }
@@ -165,10 +133,9 @@ export default async function RootLayout({
 }) {
   const supabase = createClient();
 
-  const [adminProfile, { data: areas }, { data: pricingCards }, { data: adminSettings }, { data: approvedReviews }] = await Promise.all([
+  const [adminProfile, facts, { data: adminSettings }, { data: approvedReviews }] = await Promise.all([
     getAdminProfile(),
-    supabase.from('admin_areas_cover').select('*').eq('is_active', true).order('order', { ascending: true }),
-    supabase.from('pricing_cards').select('*').eq('is_enabled', true).order('order', { ascending: true }),
+    getSiteFacts(),
     supabase.from('admin_settings').select('*'),
     supabase.from('reviews').select('rating').eq('is_approved', true),
   ]);
@@ -201,10 +168,6 @@ export default async function RootLayout({
     }
   });
   
-  // Normalize response time to avoid duplication (remove any existing "minute/minutes")
-  const responseTime = adminProfile?.response_time || "45 minutes";
-  const responseTimeNormalized = responseTime.replace(/\s+(minutes?|mins?)\s*/gi, '').trim();
-  
   // Create structured data for the business
   const structuredData = {
     "@context": "https://schema.org",
@@ -212,10 +175,10 @@ export default async function RootLayout({
     "@id": `${process.env.NEXT_PUBLIC_SITE_URL || 'https://fixmyleak.co.uk'}#business`,
     "name": BRAND_NAME,
     "legalName": legalName(adminProfile?.company_name),
-    "description": `Professional emergency plumber covering South West London with ${responseTimeNormalized}-minute response time.`,
+    "description": `Plumbing company in South West London. £${facts.rate}/hr, ${facts.hours}.`,
     "url": process.env.NEXT_PUBLIC_SITE_URL || 'https://fixmyleak.co.uk',
     "telephone": adminProfile?.phone || "+44 7541777225",
-    "email": adminProfile?.business_email || "pzplumbingservices@gmail.com",
+    "email": adminProfile?.business_email || facts.email,
     "founder": {
       "@type": "Person",
       "name": adminProfile?.name || "Plamen Zhelev"
@@ -233,35 +196,30 @@ export default async function RootLayout({
       "latitude": 51.5074,
       "longitude": -0.1278
     },
-    "areaServed": areas?.map(area => ({
+    "areaServed": CORE_AREAS.map((area) => ({
       "@type": "City",
       "name": area.name,
       "postalCode": area.postcode
-    })) || [],
-    "serviceType": pricingCards?.map(card => card.title) || [],
+    })),
+    "serviceType": SERVICES.map((service) => service.name),
     "openingHoursSpecification": settingsMap.workingDays?.map((day: string) => ({
       "@type": "OpeningHoursSpecification",
       "dayOfWeek": day.charAt(0).toUpperCase() + day.slice(1),
       "opens": settingsMap.workingHoursStart || "08:00",
-      "closes": settingsMap.workingHoursEnd || "18:00"
+      "closes": settingsMap.workingHoursEnd || "17:00"
     })) || [
       {
         "@type": "OpeningHoursSpecification",
-        "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+        "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
         "opens": "08:00",
-        "closes": "18:00"
-      },
-      {
-        "@type": "OpeningHoursSpecification", 
-        "dayOfWeek": "Saturday",
-        "opens": "09:00",
         "closes": "17:00"
       }
     ],
     "priceRange": "££",
     "paymentAccepted": ["Cash", "Credit Card", "Bank Transfer"],
     "currenciesAccepted": "GBP",
-    "vatNumber": settingsMap.vatNumber || "",
+    // Only a VAT-registered business has a VAT number to publish.
+    "vatNumber": settingsMap.vatEnabled === true ? settingsMap.vatNumber || "" : "",
     "registrationNumber": settingsMap.registrationNumber || "",
     "gasSafeNumber": adminProfile?.gas_safe_number || settingsMap.gasSafeNumber || "",
     "mcsNumber": settingsMap.mcsNumber || "",
@@ -272,20 +230,19 @@ export default async function RootLayout({
     "hasOfferCatalog": {
       "@type": "OfferCatalog",
       "name": "Plumbing Services",
-      "itemListElement": pricingCards?.map(card => ({
+      "itemListElement": SERVICES.map((service) => ({
         "@type": "Offer",
         "itemOffered": {
           "@type": "Service",
-          "name": card.title,
-          "description": card.subtitle || "Professional plumbing service"
-        }
-      })) || []
+          "name": service.name,
+          "description": service.text,
+        },
+      })),
     },
     ...(aggregateRating ? { aggregateRating } : {}),
     "sameAs": [
       "https://www.linkedin.com/company/fixmyleak"
     ],
-    "about": adminProfile?.about || ""
   };
 
   return (
@@ -304,7 +261,7 @@ export default async function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="FixMyLeak" />
         <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="theme-color" content="#3b82f6" />
+        <meta name="theme-color" content="#12307f" />
         <meta name="msapplication-config" content="/browserconfig.xml" />
         <script
           type="application/ld+json"
@@ -312,37 +269,6 @@ export default async function RootLayout({
             __html: JSON.stringify(structuredData),
           }}
         />
-        
-        {/* Google Analytics */}
-        {GA_MEASUREMENT_ID && (
-          <>
-            <Script
-              src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
-              strategy="afterInteractive"
-            />
-            <Script id="google-analytics" strategy="afterInteractive">
-              {`
-                window.dataLayer = window.dataLayer || [];
-                function gtag(){dataLayer.push(arguments);}
-                gtag('js', new Date());
-                gtag('config', '${GA_MEASUREMENT_ID}');
-              `}
-            </Script>
-          </>
-        )}
-
-        {/* Microsoft Clarity */}
-        {CLARITY_PROJECT_ID && (
-          <Script id="microsoft-clarity" strategy="afterInteractive">
-            {`
-              (function(c,l,a,r,i,t,y){
-                  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-                  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-                  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-              })(window, document, "clarity", "script", "${CLARITY_PROJECT_ID}");
-            `}
-          </Script>
-        )}
       </head>
       <body
         className={clsx(
@@ -363,11 +289,10 @@ export default async function RootLayout({
           <ToastProvider>
             <AdminProfileProvider>
               <HashNavigation />
-              <LayoutMain>{children}</LayoutMain>
+              <LayoutMain facts={facts} fontClass={fontSite.variable}>{children}</LayoutMain>
             </AdminProfileProvider>
           </ToastProvider>
         </Providers>
-        {GTM_ID ? <GoogleTagManager gtmId={GTM_ID} /> : null}
         <GoogleAnalytics />
         <SpeedInsights />
         <Analytics />

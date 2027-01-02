@@ -1,27 +1,12 @@
-import type { Metadata } from 'next';
-import PrivacyPageClient from './privacy-client';
-import { BRAND_NAME } from "@/lib/brand";
+import type { Metadata } from "next";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const companyName = BRAND_NAME;
-  const canonical = `${process.env.NEXT_PUBLIC_SITE_URL || 'https://fixmyleak.co.uk'}/privacy`;
-  
-  return {
-    title: `Privacy Policy`,
-    description: `Privacy policy for ${companyName} plumbing services. How we collect, use, and protect your personal information.`,
-    alternates: {
-      canonical,
-    },
-    openGraph: {
-      title: `Privacy Policy | ${companyName}`,
-      description: `Privacy policy for ${companyName} plumbing services. How we collect, use, and protect your personal information.`,
-      url: canonical,
-      type: "website",
-      siteName: companyName,
-    },
-  };
+import { LegalPage } from "@/components/site/LegalPage";
+import { pageMetadata } from "@/lib/site-seo";
+
+export const revalidate = 300;
+
+export const metadata: Metadata = pageMetadata("/privacy", "Privacy Policy", "How FixMyLeak collects, uses and protects your personal information.");
+
+export default function Page() {
+  return <LegalPage table="privacy_policy" title="Privacy Policy" />;
 }
-
-export default function PrivacyPage() {
-  return <PrivacyPageClient />;
-} 
